@@ -1,0 +1,315 @@
+import React from 'react';
+import {
+  Accessibility,
+  BatteryFull,
+  BellOff,
+  Bluetooth,
+  Camera,
+  Cast,
+  ChevronRight,
+  Gauge,
+  Headphones,
+  Lock,
+  Moon,
+  Pipette,
+  Power,
+  Settings,
+  Sun,
+  Target,
+  Volume2,
+  Wifi,
+} from 'lucide-react';
+import { SmoothConfig } from '../../types/smooth';
+
+interface QuickSettingsPanelProps {
+  config: SmoothConfig;
+  onUpdate: (patch: Partial<SmoothConfig>) => void;
+  onOpenSettings: () => void;
+  onSwitchToWeather: () => void;
+  onNotify: (text: string) => void;
+}
+
+export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
+  config,
+  onUpdate,
+  onOpenSettings,
+  onSwitchToWeather,
+  onNotify,
+}) => {
+  const wideTileClass = (active: boolean) =>
+    `flex items-center justify-between gap-2 px-3 py-2.5 rounded-[17px] text-left transition-all duration-150 cursor-pointer ${
+      active
+        ? 'bg-[var(--smooth-accent-soft)] border border-[var(--smooth-accent)]/25'
+        : 'smooth-card hover:bg-[var(--smooth-card-hover)]'
+    }`;
+
+  const smallTileClass = (active: boolean) =>
+    `flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-[14px] text-[11px] font-medium transition-all duration-150 cursor-pointer ${
+      active
+        ? 'bg-[var(--smooth-accent)] text-[var(--smooth-on-accent)] shadow-sm'
+        : 'smooth-card smooth-text hover:bg-[var(--smooth-card-hover)]'
+    }`;
+
+  const cyclePower = () => {
+    const order: SmoothConfig['powerMode'][] = ['Équilibré', 'Performance', 'Éco'];
+    const next = order[(order.indexOf(config.powerMode) + 1) % order.length];
+    onUpdate({ powerMode: next });
+    onNotify(`Mode d’énergie : ${next}`);
+  };
+
+  return (
+    <section
+      aria-label="Réglages rapides"
+      className="smooth-glass rounded-[28px] p-4 w-full sm:w-[304px] shrink-0 animate-smooth-drop flex flex-col gap-3"
+    >
+      {/* 2x2 Wide Tiles */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => onUpdate({ wifiOn: !config.wifiOn })}
+          className={wideTileClass(config.wifiOn)}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                config.wifiOn
+                  ? 'bg-[var(--smooth-accent)] text-[var(--smooth-on-accent)]'
+                  : 'smooth-track smooth-text'
+              }`}
+            >
+              <Wifi className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold smooth-text leading-tight truncate">Wi-Fi</div>
+              <div className="text-[10.5px] smooth-dim truncate">
+                {config.wifiOn ? 'Lighthouse' : 'Désactivé'}
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="w-3.5 h-3.5 smooth-faint shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ bluetoothOn: !config.bluetoothOn })}
+          className={wideTileClass(config.bluetoothOn)}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                config.bluetoothOn
+                  ? 'bg-[var(--smooth-accent)] text-[var(--smooth-on-accent)]'
+                  : 'smooth-track smooth-text'
+              }`}
+            >
+              <Bluetooth className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold smooth-text leading-tight truncate">Bluetooth</div>
+              <div className="text-[10.5px] smooth-dim truncate">
+                {config.bluetoothOn ? 'Casque' : 'Désactivé'}
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="w-3.5 h-3.5 smooth-faint shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ soundOn: !config.soundOn })}
+          className={wideTileClass(config.soundOn)}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                config.soundOn
+                  ? 'bg-[var(--smooth-accent)] text-[var(--smooth-on-accent)]'
+                  : 'smooth-track smooth-text'
+              }`}
+            >
+              <Headphones className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold smooth-text leading-tight truncate">Son</div>
+              <div className="text-[10.5px] smooth-dim truncate">
+                {config.soundOn ? 'Casque USB' : 'Muet'}
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="w-3.5 h-3.5 smooth-faint shrink-0" />
+        </button>
+
+        <button type="button" onClick={cyclePower} className={wideTileClass(false)}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-full smooth-track smooth-text flex items-center justify-center shrink-0">
+              <Gauge className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold smooth-text leading-tight truncate">Énergie</div>
+              <div className="text-[10.5px] smooth-dim truncate">{config.powerMode}</div>
+            </div>
+          </div>
+          <ChevronRight className="w-3.5 h-3.5 smooth-faint shrink-0" />
+        </button>
+      </div>
+
+      {/* Wide rounded pill sliders */}
+      <div className="flex flex-col gap-2">
+        <div className="relative h-9 rounded-[13px] smooth-track overflow-hidden flex items-center">
+          <div
+            className="absolute inset-y-0 left-0 rounded-[13px] transition-all duration-75"
+            style={{ width: `${config.brightness}%`, backgroundColor: 'var(--smooth-accent)' }}
+          />
+          <Sun
+            className="w-4 h-4 absolute left-3 z-10 pointer-events-none"
+            style={{ color: config.brightness > 15 ? 'var(--smooth-on-accent)' : 'var(--smooth-text)' }}
+          />
+          <input
+            type="range"
+            min={25}
+            max={100}
+            value={config.brightness}
+            aria-label="Luminosité"
+            onChange={(e) => onUpdate({ brightness: Number(e.target.value) })}
+            className="smooth-wide-slider"
+          />
+        </div>
+
+        <div className="relative h-9 rounded-[13px] smooth-track overflow-hidden flex items-center">
+          <div
+            className="absolute inset-y-0 left-0 rounded-[13px] transition-all duration-75"
+            style={{ width: `${config.volume}%`, backgroundColor: 'var(--smooth-accent)' }}
+          />
+          <Volume2
+            className="w-4 h-4 absolute left-3 z-10 pointer-events-none"
+            style={{ color: config.volume > 15 ? 'var(--smooth-on-accent)' : 'var(--smooth-text)' }}
+          />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={config.volume}
+            aria-label="Volume"
+            onChange={(e) => onUpdate({ volume: Number(e.target.value), soundOn: Number(e.target.value) > 0 })}
+            className="smooth-wide-slider"
+          />
+        </div>
+      </div>
+
+      {/* 4x2 Quick Tiles Grid */}
+      <div className="grid grid-cols-4 gap-2">
+        <button
+          type="button"
+          onClick={() => onUpdate({ quietOn: !config.quietOn })}
+          className={smallTileClass(config.quietOn)}
+        >
+          <BellOff className="w-4 h-4" />
+          <span className="truncate max-w-full">Silencieux</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ focusOn: !config.focusOn })}
+          className={smallTileClass(config.focusOn)}
+        >
+          <Target className="w-4 h-4" />
+          <span>Focus</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ theme: config.theme === 'dark' ? 'light' : 'dark' })}
+          className={smallTileClass(config.theme === 'dark')}
+        >
+          {config.theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+          <span>{config.theme === 'dark' ? 'Sombre' : 'Clair'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNotify('Capture prête dans le presse-papiers.')}
+          className={smallTileClass(false)}
+        >
+          <Camera className="w-4 h-4" />
+          <span>Capture</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNotify('Pipette : couleur #2f7cf6 copiée.')}
+          className={smallTileClass(false)}
+        >
+          <Pipette className="w-4 h-4" />
+          <span>Pipette</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ nightLightOn: !config.nightLightOn })}
+          className={smallTileClass(config.nightLightOn)}
+        >
+          <Sun className="w-4 h-4" />
+          <span className="truncate max-w-full">Mode nuit</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ castOn: !config.castOn })}
+          className={smallTileClass(config.castOn)}
+        >
+          <Cast className="w-4 h-4" />
+          <span>Diffuser</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ accessibilityOn: !config.accessibilityOn })}
+          className={smallTileClass(config.accessibilityOn)}
+        >
+          <Accessibility className="w-4 h-4" />
+          <span className="truncate max-w-full">Accès</span>
+        </button>
+      </div>
+
+      {/* Footer: Battery + Action Icons */}
+      <div className="flex items-center justify-between pt-1 px-1">
+        <button
+          type="button"
+          onClick={onSwitchToWeather}
+          className="inline-flex items-center gap-2 text-[12px] smooth-dim hover:smooth-text transition-colors cursor-pointer tabular-nums"
+          title="Afficher la météo"
+        >
+          <BatteryFull className="w-4 h-4" />
+          <span>78% · 5h 12m</span>
+        </button>
+
+        <div className="flex items-center gap-1 smooth-dim">
+          <button
+            type="button"
+            aria-label="Verrouiller"
+            onClick={() => onNotify('Session verrouillée (simulation).')}
+            className="p-1.5 rounded-lg hover:bg-[var(--smooth-card)] hover:smooth-text transition-colors cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Paramètres"
+            onClick={onOpenSettings}
+            className="p-1.5 rounded-lg hover:bg-[var(--smooth-card)] hover:smooth-text transition-colors cursor-pointer"
+          >
+            <Settings className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Arrêter"
+            onClick={() => onNotify('Menu d’alimentation prêt.')}
+            className="p-1.5 rounded-lg hover:bg-[var(--smooth-card)] hover:smooth-text transition-colors cursor-pointer"
+          >
+            <Power className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};

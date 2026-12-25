@@ -1,0 +1,367 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Wix Madefor Display", sans-serif;
+  --font-headline: "Wix Madefor Display", sans-serif;
+  --font-title: "Instrument Sans", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-label: "Instrument Sans", sans-serif;
+  --font-mono: "Red Hat Mono", monospace;
+
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-accent: var(--smooth-accent);
+  --color-accent-fg: var(--smooth-on-accent);
+}
+
+:root {
+  --smooth-accent: #6857e8;
+  --smooth-accent-soft: rgba(104, 87, 232, 0.16);
+  --smooth-accent-ring: rgba(104, 87, 232, 0.55);
+  --smooth-on-accent: #ffffff;
+  --smooth-text: #16161a;
+  --smooth-dim: rgba(22, 22, 26, 0.62);
+  --smooth-faint: rgba(22, 22, 26, 0.44);
+  --smooth-card: rgba(255, 255, 255, 0.50);
+  --smooth-card-hover: rgba(255, 255, 255, 0.72);
+  --smooth-track: rgba(22, 22, 26, 0.085);
+  --smooth-well: rgba(22, 22, 26, 0.055);
+  --smooth-raised: rgba(255, 255, 255, 0.88);
+  --smooth-line: rgba(22, 22, 26, 0.085);
+  --smooth-rim: rgba(255, 255, 255, 0.78);
+  --smooth-tint-top: rgba(247, 245, 255, var(--smooth-glass-strength, 0.78));
+  --smooth-tint-bottom: rgba(235, 234, 249, calc(var(--smooth-glass-strength, 0.78) + 0.08));
+  --smooth-shadow: 0 22px 60px rgba(32, 28, 72, 0.16), 0 4px 14px rgba(32, 28, 72, 0.06);
+  --smooth-island-shadow: 0 10px 28px rgba(32, 28, 72, 0.14), 0 2px 6px rgba(32, 28, 72, 0.06);
+  --smooth-glass-strength: 0.78;
+}
+
+.dark {
+  --smooth-accent: #8c7bff;
+  --smooth-accent-soft: rgba(140, 123, 255, 0.24);
+  --smooth-accent-ring: rgba(140, 123, 255, 0.65);
+  --smooth-on-accent: #101018;
+  --smooth-text: #f6f6f8;
+  --smooth-dim: rgba(255, 255, 255, 0.66);
+  --smooth-faint: rgba(255, 255, 255, 0.42);
+  --smooth-card: rgba(255, 255, 255, 0.075);
+  --smooth-card-hover: rgba(255, 255, 255, 0.12);
+  --smooth-track: rgba(255, 255, 255, 0.12);
+  --smooth-well: rgba(255, 255, 255, 0.075);
+  --smooth-raised: rgba(255, 255, 255, 0.17);
+  --smooth-line: rgba(255, 255, 255, 0.095);
+  --smooth-rim: rgba(255, 255, 255, 0.16);
+  --smooth-tint-top: rgba(24, 21, 35, var(--smooth-glass-strength, 0.74));
+  --smooth-tint-bottom: rgba(16, 15, 26, calc(var(--smooth-glass-strength, 0.74) + 0.10));
+  --smooth-shadow: 0 28px 72px rgba(0, 0, 0, 0.48), 0 6px 18px rgba(0, 0, 0, 0.28);
+  --smooth-island-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --smooth-glass-strength: 0.74;
+}
+
+/* User selectable Smooth accent presets */
+[data-smooth-accent="violet"] {
+  --smooth-accent: #6857e8;
+  --smooth-accent-soft: rgba(104, 87, 232, 0.16);
+  --smooth-accent-ring: rgba(104, 87, 232, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="violet"] {
+  --smooth-accent: #9182ff;
+  --smooth-accent-soft: rgba(145, 130, 255, 0.24);
+  --smooth-accent-ring: rgba(145, 130, 255, 0.70);
+  --smooth-on-accent: #101018;
+}
+
+[data-smooth-accent="blue"] {
+  --smooth-accent: #2563eb;
+  --smooth-accent-soft: rgba(37, 99, 235, 0.15);
+  --smooth-accent-ring: rgba(37, 99, 235, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="blue"] {
+  --smooth-accent: #60a5fa;
+  --smooth-accent-soft: rgba(96, 165, 250, 0.22);
+  --smooth-accent-ring: rgba(96, 165, 250, 0.65);
+  --smooth-on-accent: #091529;
+}
+
+[data-smooth-accent="rose"] {
+  --smooth-accent: #d9467e;
+  --smooth-accent-soft: rgba(217, 70, 126, 0.15);
+  --smooth-accent-ring: rgba(217, 70, 126, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="rose"] {
+  --smooth-accent: #f472b6;
+  --smooth-accent-soft: rgba(244, 114, 182, 0.22);
+  --smooth-accent-ring: rgba(244, 114, 182, 0.65);
+  --smooth-on-accent: #240615;
+}
+
+[data-smooth-accent="emerald"] {
+  --smooth-accent: #129154;
+  --smooth-accent-soft: rgba(18, 145, 84, 0.15);
+  --smooth-accent-ring: rgba(18, 145, 84, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="emerald"] {
+  --smooth-accent: #4ade80;
+  --smooth-accent-soft: rgba(74, 222, 128, 0.20);
+  --smooth-accent-ring: rgba(74, 222, 128, 0.65);
+  --smooth-on-accent: #052210;
+}
+
+[data-smooth-accent="amber"] {
+  --smooth-accent: #c86a07;
+  --smooth-accent-soft: rgba(200, 106, 7, 0.16);
+  --smooth-accent-ring: rgba(200, 106, 7, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="amber"] {
+  --smooth-accent: #fbbf24;
+  --smooth-accent-soft: rgba(251, 191, 36, 0.22);
+  --smooth-accent-ring: rgba(251, 191, 36, 0.65);
+  --smooth-on-accent: #291302;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--smooth-text);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth glass panel material (mirrors compose/src/glass.rs) */
+.smooth-glass {
+  background: linear-gradient(180deg, var(--smooth-tint-top) 0%, var(--smooth-tint-bottom) 100%);
+  border: 1px solid var(--smooth-rim);
+  box-shadow: var(--smooth-shadow);
+  backdrop-filter: blur(34px) saturate(150%);
+  -webkit-backdrop-filter: blur(34px) saturate(150%);
+}
+
+.smooth-island {
+  background: linear-gradient(180deg, var(--smooth-tint-top) 0%, var(--smooth-tint-bottom) 100%);
+  border: 1px solid var(--smooth-rim);
+  box-shadow: var(--smooth-island-shadow);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+}
+
+.smooth-card {
+  background-color: var(--smooth-card);
+  border: 1px solid var(--smooth-line);
+}
+
+.smooth-well {
+  background-color: var(--smooth-well);
+}
+
+.smooth-raised {
+  background-color: var(--smooth-raised);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.smooth-no-blur .smooth-glass,
+.smooth-no-blur .smooth-island {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.smooth-text { color: var(--smooth-text); }
+.smooth-dim { color: var(--smooth-dim); }
+.smooth-faint { color: var(--smooth-faint); }
+.smooth-track { background-color: var(--smooth-track); }
+
+.smooth-divider {
+  border-color: var(--smooth-line);
+}
+
+/* Smooth wide rounded slider matching Quick Settings dark.jpg */
+.smooth-wide-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  border-radius: 13px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  position: relative;
+  z-index: 2;
+}
+.smooth-wide-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.smooth-wide-slider::-moz-range-thumb {
+  width: 24px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* Media scrubber slider */
+.smooth-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+.smooth-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: #e5b769;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.smooth-scrubber::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: #e5b769;
+  border: none;
+  cursor: pointer;
+}
+
+/* Smooth hover spring feel */
+.smooth-icon-btn {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, box-shadow 180ms ease;
+}
+.smooth-icon-btn:hover {
+  transform: translateY(-4px) scale(1.14);
+}
+.smooth-icon-btn:active {
+  transform: translateY(1px) scale(0.90);
+}
+
+/* Tactile press scale for buttons & islands */
+.smooth-press {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, opacity 150ms ease, box-shadow 180ms ease;
+}
+.smooth-press:hover {
+  transform: translateY(-1px);
+}
+.smooth-press:active {
+  transform: scale(0.95);
+}
+
+/* Radial light spread from click point */
+.smooth-ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(140, 123, 255, 0.18) 55%, transparent 75%);
+  transform: scale(0);
+  opacity: 0.9;
+  animation: smooth-ripple-expand 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 20;
+}
+.dark .smooth-ripple-dot {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(140, 123, 255, 0.22) 55%, transparent 75%);
+}
+
+@keyframes smooth-ripple-expand {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Dock icon hop on launch */
+@keyframes smooth-icon-hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  22% { transform: translateY(2px) scale(1.14, 0.86); }
+  52% { transform: translateY(-11px) scale(0.94, 1.08); }
+  76% { transform: translateY(1px) scale(1.04, 0.96); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.animate-smooth-hop {
+  animation: smooth-icon-hop 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Panel transitions */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes smooth-pop-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-smooth-in {
+  animation: smooth-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes smooth-drop-down {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-smooth-drop {
+  animation: smooth-drop-down 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes smooth-rise-up {
+  0% { opacity: 0; transform: translateY(26px) scale(0.94); }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.008); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-smooth-rise {
+  animation: smooth-rise-up 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes smooth-modal-in {
+  0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-smooth-modal {
+  animation: smooth-modal-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes smooth-bar-wave {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+.animate-smooth-wave-1 { animation: smooth-bar-wave 780ms ease-in-out infinite; transform-origin: bottom; }
+.animate-smooth-wave-2 { animation: smooth-bar-wave 620ms ease-in-out 140ms infinite; transform-origin: bottom; }
+.animate-smooth-wave-3 { animation: smooth-bar-wave 700ms ease-in-out 280ms infinite; transform-origin: bottom; }
+
+@keyframes smooth-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(104, 87, 232, 0); }
+  50% { box-shadow: 0 0 22px 2px var(--smooth-accent-soft); }
+}
+.smooth-active-ring {
+  box-shadow: 0 0 0 2px var(--smooth-accent-ring), var(--smooth-island-shadow);
+}
+
+/* Smooth animated open/close wrapper */
+.smooth-panel-slot {
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

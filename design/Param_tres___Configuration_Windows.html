@@ -1,0 +1,501 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paramètres — Configuration Windows | WinStudio Spatial</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="368a25047bbe4732===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#4D5B94',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B0BEFE',
+        'light-on-secondary-container': '#3D4C83',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFC9B7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#1A1B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F2FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E8E7F3',
+        'light-surface-container-highest': '#E2E1ED',
+        'light-on-surface': '#1A1B23',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#1D2C63',
+        'dark-secondary-container': '#35437B',
+        'dark-on-secondary-container': '#A4B2F1',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFC9B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11131B',
+        'dark-on-background': '#E2E1ED',
+        'dark-surface': '#11131B',
+        'dark-surface-dim': '#11131B',
+        'dark-surface-bright': '#373942',
+        'dark-surface-container-lowest': '#0C0E16',
+        'dark-surface-container-low': '#1A1B23',
+        'dark-surface-container': '#1E1F27',
+        'dark-surface-container-high': '#282932',
+        'dark-surface-container-highest': '#33343D',
+        'dark-on-surface': '#E2E1ED',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E2E1ED',
+        'dark-inverse-on-surface': '#2E3039',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-light-surface text-light-on-surface font-body antialiased relative overflow-x-hidden">
+
+  <!-- Fond d'écran spatial -->
+  <div class="fixed inset-0 -z-10">
+    <img src="https://lh3.googleusercontent.com/aida/ALJJyrC0CygfdlYYOhCXhKBPfmD1hqBpzvHW0W0vtIDvQECC4rDxURYhEqVNxSsh7n9vaWSwu8TtCpx40G8e13L8IDYMBWXUKwF5DTTcCD5ABiEeMoo6Hth9Gy2lnfcMJmYxpZSmWKyQ_Xrd1yXoz00xC09EbDu1aP7EYPqXeZspUF79xwqexdl3di_dMQI6R9Y2EXVGunYuIp1axgwKvMfz6kxV4FZF71-mxEZruq3EvHG0suhNZT_71gmg4Qco" alt="Arrière-plan de bureau minimaliste" class="w-full h-full object-cover" data-stitch-original-src="939878a78d529e54===../../images/desktop_wallpaper.jpg">
+    <div class="absolute inset-0 bg-light-surface-dim/30"></div>
+  </div>
+
+  <!-- Barre de menu supérieure façon macOS -->
+  <header class="sticky top-0 z-30 w-full bg-light-surface-container-lowest/75 backdrop-blur-xl border-b border-light-surface-container-lowest/70 px-gutter-xl py-gutter-xs flex items-center justify-between gap-gutter-lg">
+    <nav aria-label="Menu principal du système" class="flex items-center gap-gutter-lg">
+      <a href="../accueil-personnalisation/AccueilPersonnalisation.html" class="inline-flex items-center gap-gutter-sm text-light-on-surface hover:opacity-80 transition-opacity duration-state-change">
+        <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">window</span>
+        <span class="font-title text-body-md text-light-on-surface" data-design-text-token="body-md">WinStudio</span>
+      </a>
+      <ul class="flex items-center gap-gutter-lg">
+        <li><a href="../accueil-personnalisation/AccueilPersonnalisation.html" class="font-label text-body-sm text-light-on-surface hover:text-light-primary transition-colors duration-state-change" data-design-text-token="body-sm">Fichier</a></li>
+        <li><a href="#themes" class="font-label text-body-sm text-light-on-surface hover:text-light-primary transition-colors duration-state-change" data-design-text-token="body-sm">Thèmes</a></li>
+        <li><a href="#disposition" class="font-label text-body-sm text-light-on-surface hover:text-light-primary transition-colors duration-state-change" data-design-text-token="body-sm">Disposition</a></li>
+        <li><a href="#fenetres" class="font-label text-body-sm text-light-on-surface hover:text-light-primary transition-colors duration-state-change" data-design-text-token="body-sm">Fenêtres</a></li>
+        <li><a href="ParametresWindows.html" class="font-label text-body-sm text-light-primary transition-colors duration-state-change" data-design-text-token="body-sm">Paramètres</a></li>
+        <li><a href="#aide" class="font-label text-body-sm text-light-on-surface hover:text-light-primary transition-colors duration-state-change" data-design-text-token="body-sm">Aide</a></li>
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-gutter-md text-light-on-surface">
+      <span class="material-symbols-outlined text-body-md" aria-hidden="true">search</span>
+      <span class="material-symbols-outlined text-body-md" aria-hidden="true">wifi</span>
+      <span class="material-symbols-outlined text-body-md" aria-hidden="true">volume_up</span>
+      <span class="material-symbols-outlined text-body-md" aria-hidden="true">battery_full</span>
+      <span class="material-symbols-outlined text-body-md" aria-hidden="true">tune</span>
+      <span class="font-label text-body-sm text-light-on-surface tabular-nums" data-design-text-token="body-sm">Ven. 25 Déc. 11:09</span>
+    </div>
+  </header>
+
+  <!-- Espace de travail spatial -->
+  <div class="min-h-screen flex flex-col items-center justify-center px-page-margin py-gutter-xl gap-gutter-lg">
+
+    <!-- Barre d'en-tête flottante (style VisionOS) -->
+    <div class="w-full max-w-6xl flex items-center justify-between gap-gutter-lg rounded-full bg-light-surface-container-lowest/65 backdrop-blur-2xl border border-light-surface-container-lowest/80 px-gutter-md py-gutter-sm shadow-sm">
+      <div class="flex items-center gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBGTAOV9nMjr2F8QcuNVWvRtKItknfmG1HdQ0fqZ5CfDUs2ujhaLsigj3OW7I2_AZqL3lIpTNwQtpe4T8c0zMhlFf3M0d1-RlRuMGmrGQjjmc0ldvVi2RweZ1nzC-WRO9XYzmN4iy2zDjsMLK0Mosns-CNu3qhzLWRH6ij71gOOK-B4Sk1q_ypemR4Ks4DlMnOSFJHeJjF1myjcFfNBRlBJgIlrEqqtW8-sJteR9ULBOf0K-ox7kdd-" alt="Portrait de Daniel" class="w-10 h-10 rounded-full object-cover border border-light-surface-container-lowest" data-stitch-original-src="a9361a4a9226e965===../../images/avatar_daniel.jpg">
+        <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Paramètres Windows</span>
+      </div>
+
+      <div class="flex-1 max-w-md flex items-center gap-gutter-sm rounded-full bg-light-surface-container-lowest/45 border border-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+        <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+        <input type="search" aria-label="Rechercher un paramètre système" placeholder="Rechercher un paramètre (affichage, son, sécurité)..." class="w-full bg-transparent border-0 p-0 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <!-- COMPONENT: tabs-with-icon -->
+        <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon">
+          <div role="tablist" aria-label="Mode d&#39;apparence" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container-lowest/40 border border-light-surface-container-lowest/60">
+            <button role="tab" id="tab-clair" aria-selected="true" tabindex="0" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm shadow-sm">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">light_mode</span>
+              <span data-design-text-token="label-sm">Clair</span>
+            </button>
+            <button role="tab" id="tab-sombre" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-lowest/30">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">dark_mode</span>
+              <span data-design-text-token="label-sm">Sombre</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest/75 text-light-on-surface hover:bg-light-surface-container-lowest transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">notifications</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Zone centrale : Rail latéral gauche + Fenêtre vitrée Paramètres -->
+    <div class="w-full max-w-6xl flex items-center gap-gutter-lg">
+
+      <!-- Rail vertical flottant gauche -->
+      <aside aria-label="Navigation de personnalisation" class="shrink-0 rounded-full bg-light-surface-container-lowest/60 backdrop-blur-2xl border border-light-surface-container-lowest/75 p-gutter-sm flex flex-col items-center gap-gutter-sm shadow-sm">
+        <a href="../accueil-personnalisation/AccueilPersonnalisation.html" aria-label="Accueil" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest/50 flex items-center justify-center transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+        </a>
+        <a href="#themes" aria-label="Apparence et thèmes" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest/50 flex items-center justify-center transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">palette</span>
+        </a>
+        <a href="#barre-taches" aria-label="Barre des tâches" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest/50 flex items-center justify-center transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">dock_to_bottom</span>
+        </a>
+        <a href="#effets" aria-label="Effets verre et Mica" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest/50 flex items-center justify-center transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">layers</span>
+        </a>
+        <a href="#notifications" aria-label="Notifications" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest/50 flex items-center justify-center transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications_active</span>
+        </a>
+        <a href="#widgets" aria-label="Widgets du bureau" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest/50 flex items-center justify-center transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">widgets</span>
+        </a>
+        <a href="ParametresWindows.html" aria-label="Paramètres système" aria-current="page" class="w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+        </a>
+        <button type="button" aria-label="Plus d&#39;options" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest/50 flex items-center justify-center transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">keyboard_arrow_down</span>
+        </button>
+      </aside>
+
+      <!-- Conteneur principal en verre dépoli -->
+      <main class="flex-1 rounded-2xl bg-light-surface-container-lowest/55 backdrop-blur-2xl border border-light-surface-container-lowest/80 p-gutter-xl shadow-lg">
+        <div class="grid grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Bloc Identité PC & Synchronisation (Ligne 1 gauche) -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-5 rounded-xl bg-light-surface-container-lowest/70 backdrop-blur-xl border border-light-surface-container-lowest/80 p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <span class="w-12 h-12 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-headline-md" aria-hidden="true">desktop_windows</span>
+                </span>
+                <div>
+                  <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">DANIEL-WORKSTATION</h1>
+                  <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Windows 11 Pro Spatial · Build 26100</p>
+                </div>
+              </div>
+              <span class="px-gutter-md py-gutter-xs rounded-full bg-success/15 text-light-on-surface font-label text-label-sm" data-design-text-token="label-sm">Actif</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-gutter-md rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-body-md text-light-on-surface" data-design-text-token="body-md">Sauvegarde Cloud</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Synchronisation des thèmes et raccourcis</span>
+              </div>
+              <button data-component-id="toggle-standard" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-label="Activer la sauvegarde cloud" class="js-toggle relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-success p-gutter-xs transition-colors duration-state-change ease-state-change">
+                <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface-container-lowest shadow-sm transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Bloc Affichage & Résolution (Ligne 1 droite) -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-7 rounded-xl bg-light-surface-container-lowest/70 backdrop-blur-xl border border-light-surface-container-lowest/80 p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-md">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Affichage &amp; Résolution</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Écran principal · 2560 × 1440 px</p>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span id="scale-value" class="font-display text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">125%</span>
+                <div class="flex items-center gap-gutter-xs">
+                  <button type="button" id="scale-down" aria-label="Réduire l&#39;échelle" class="w-8 h-8 rounded-sm bg-light-surface-container-lowest/80 hover:bg-light-surface-container-lowest text-light-on-surface flex items-center justify-center shadow-sm">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">remove</span>
+                  </button>
+                  <button type="button" id="scale-up" aria-label="Augmenter l&#39;échelle" class="w-8 h-8 rounded-sm bg-light-surface-container-lowest/80 hover:bg-light-surface-container-lowest text-light-on-surface flex items-center justify-center shadow-sm">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <div class="grid grid-cols-3 gap-gutter-md">
+              <div class="rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Fréquence</span>
+                <span class="font-mono text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">144 Hz</span>
+              </div>
+              <div class="rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Luminosité</span>
+                <span class="font-mono text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">80%</span>
+              </div>
+              <div class="rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Mode nuit</span>
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Désactivé</span>
+                </div>
+                <button data-component-id="toggle-standard-off" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="false" aria-label="Activer l&#39;éclairage nocturne" class="js-toggle relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-light-outline-variant p-gutter-xs transition-colors duration-state-change ease-state-change">
+                  <span class="pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-light-surface-container-lowest shadow-sm transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Carte 3 : Apparence & Effets Visuels -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-4 rounded-xl bg-light-surface-container-lowest/70 backdrop-blur-xl border border-light-surface-container-lowest/80 p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Apparence &amp; Effets</h2>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-md rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Transparence Mica</span>
+                <button type="button" role="switch" aria-checked="true" aria-label="Transparence Mica" class="js-toggle relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-success p-gutter-xs transition-colors duration-state-change ease-state-change">
+                  <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface-container-lowest shadow-sm transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-md rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Animations fluides</span>
+                <button type="button" role="switch" aria-checked="true" aria-label="Animations fluides" class="js-toggle relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-success p-gutter-xs transition-colors duration-state-change ease-state-change">
+                  <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface-container-lowest shadow-sm transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-md rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Coins arrondis (24 px)</span>
+                <button type="button" role="switch" aria-checked="true" aria-label="Coins arrondis" class="js-toggle relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-success p-gutter-xs transition-colors duration-state-change ease-state-change">
+                  <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface-container-lowest shadow-sm transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Couleur d&#39;accent</span>
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" aria-label="Bleu système" class="w-6 h-6 rounded-full bg-light-primary ring-2 ring-light-on-surface ring-offset-2"></button>
+                <button type="button" aria-label="Indigo" class="w-6 h-6 rounded-full bg-light-secondary"></button>
+                <button type="button" aria-label="Vert" class="w-6 h-6 rounded-full bg-success"></button>
+                <button type="button" aria-label="Ambre" class="w-6 h-6 rounded-full bg-warning"></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Carte 4 : Audio & Notifications -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-4 rounded-xl bg-light-surface-container-lowest/70 backdrop-blur-xl border border-light-surface-container-lowest/80 p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Audio &amp; Notifications</h2>
+
+            <div class="flex flex-col gap-gutter-sm rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-md">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Casque Studio USB</span>
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">72%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-light-outline-variant/50 overflow-hidden">
+                <div class="w-3/4 h-full rounded-full bg-light-primary"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-md rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Ne pas déranger</span>
+                <button type="button" role="switch" aria-checked="false" aria-label="Ne pas déranger" class="js-toggle relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-light-outline-variant p-gutter-xs transition-colors duration-state-change ease-state-change">
+                  <span class="pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-light-surface-container-lowest shadow-sm transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-md rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Sons système macOS</span>
+                <button type="button" role="switch" aria-checked="true" aria-label="Sons système" class="js-toggle relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-success p-gutter-xs transition-colors duration-state-change ease-state-change">
+                  <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-light-surface-container-lowest shadow-sm transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Carte 5 : Sécurité, Mises à jour & Actions de restauration -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="col-span-4 rounded-xl bg-light-surface-container-lowest/70 backdrop-blur-xl border border-light-surface-container-lowest/80 p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Sécurité &amp; Système</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Dernière vérification à 10:42</p>
+              </div>
+              <span class="material-symbols-outlined text-headline-md text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Windows Defender</span>
+                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">
+                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                  Protégé
+                </span>
+              </div>
+              <div class="flex items-center justify-between rounded-md bg-light-surface-container-lowest/60 px-gutter-lg py-gutter-sm">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Pare-feu réseau privé</span>
+                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">
+                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                  Actif
+                </span>
+              </div>
+            </div>
+
+            <footer class="flex flex-col gap-gutter-sm pt-gutter-xs">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Rechercher les mises à jour</span>
+              </button>
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest/75 text-light-error border border-light-error/30 font-label text-label-lg hover:bg-light-error-container/40 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Réinitialiser les paramètres</span>
+              </button>
+            </footer>
+          </article>
+
+        </div>
+      </main>
+    </div>
+
+    <!-- Barre inférieure flottante des profils de bureau -->
+    <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex items-center gap-gutter-sm">
+      <div role="tablist" aria-label="Profils de bureau" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container-lowest/60 backdrop-blur-2xl border border-light-surface-container-lowest/75 shadow-sm">
+        <button role="tab" aria-selected="true" tabindex="0" class="px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg shadow-sm">
+          <span data-design-text-token="label-lg">Bureau Principal</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="px-gutter-lg py-gutter-sm rounded-full text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-lowest/45 transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Travail</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="px-gutter-lg py-gutter-sm rounded-full text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-lowest/45 transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Gaming</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="px-gutter-lg py-gutter-sm rounded-full text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-lowest/45 transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Minimaliste</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="px-gutter-lg py-gutter-sm rounded-full text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-lowest/45 transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Cinéma</span>
+        </button>
+        <button type="button" aria-label="Créer un nouveau profil" class="w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface flex items-center justify-center shadow-sm hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    document.querySelectorAll('.js-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var checked = btn.getAttribute('aria-checked') === 'true';
+        var next = !checked;
+        btn.setAttribute('aria-checked', String(next));
+        var thumb = btn.querySelector('span');
+        if (next) {
+          btn.classList.remove('bg-light-outline-variant');
+          btn.classList.add('bg-success');
+          thumb.classList.remove('translate-x-0');
+          thumb.classList.add('translate-x-5');
+        } else {
+          btn.classList.remove('bg-success');
+          btn.classList.add('bg-light-outline-variant');
+          thumb.classList.remove('translate-x-5');
+          thumb.classList.add('translate-x-0');
+        }
+      });
+    });
+
+    var scaleEl = document.getElementById('scale-value');
+    var scaleVal = 125;
+    document.getElementById('scale-up').addEventListener('click', function () {
+      scaleVal = Math.min(200, scaleVal + 25);
+      scaleEl.textContent = scaleVal + '%';
+    });
+    document.getElementById('scale-down').addEventListener('click', function () {
+      scaleVal = Math.max(100, scaleVal - 25);
+      scaleEl.textContent = scaleVal + '%';
+    });
+  </script>
+
+
+</body></html>

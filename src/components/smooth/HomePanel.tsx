@@ -1,0 +1,619 @@
+import React, { useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  CircleCheck,
+  FileText,
+  KeyRound,
+  Link2,
+  Pause,
+  Pin,
+  Play,
+  Plus,
+  Settings,
+  SkipBack,
+  SkipForward,
+  Target,
+  Timer,
+  Tv,
+  X,
+} from 'lucide-react';
+import {
+  HomeTab,
+  SmoothAgendaEvent,
+  SmoothConfig,
+  SmoothNotification,
+  SmoothTodo,
+  StashClipItem,
+} from '../../types/smooth';
+import { SMOOTH_ASSETS, SMOOTH_TRACKS } from '../../data/smoothData';
+import { SpatialImage } from '../ui/SpatialImage';
+import { formatDuration } from '../../utils/formatters';
+
+interface HomePanelProps {
+  config: SmoothConfig;
+  now: Date;
+  tab: HomeTab;
+  onTabChange: (tab: HomeTab) => void;
+  clips: StashClipItem[];
+  todos: SmoothTodo[];
+  notifications: SmoothNotification[];
+  events: SmoothAgendaEvent[];
+  trackIndex: number;
+  isPlaying: boolean;
+  elapsedSec: number;
+  timerSeconds: number | null;
+  timerRunning: boolean;
+  onTogglePlay: () => void;
+  onPrevTrack: () => void;
+  onNextTrack: () => void;
+  onSeek: (sec: number) => void;
+  onStartTimer: (minutes: number) => void;
+  onToggleTimerRun: () => void;
+  onCopyClip: (item: StashClipItem) => void;
+  onTogglePinClip: (id: string) => void;
+  onDeleteClip: (id: string) => void;
+  onToggleTodo: (id: string) => void;
+  onAddTodo: (text: string) => void;
+  onDeleteTodo: (id: string) => void;
+  onDismissNotification: (id: string) => void;
+  onAddEvent: (dayOffset: number, time: string, title: string) => void;
+  onDeleteEvent: (id: string) => void;
+  onOpenSettings: () => void;
+  onOpenClipboard: () => void;
+}
+
+const WEEK_DAYS = [
+  { offset: -3, dow: 'Lun', num: 11, dots: 0 },
+  { offset: -2, dow: 'Mar', num: 12, dots: 0 },
+  { offset: -1, dow: 'Mer', num: 13, dots: 0 },
+  { offset: 0, dow: 'Jeu', num: 14, dots: 3 },
+  { offset: 1, dow: 'Ven', num: 15, dots: 0 },
+  { offset: 2, dow: 'Sam', num: 16, dots: 1 },
+  { offset: 3, dow: 'Dim', num: 17, dots: 0 },
+];
+
+export const HomePanel: React.FC<HomePanelProps> = ({
+  config,
+  now,
+  tab,
+  onTabChange,
+  clips,
+  todos,
+  notifications,
+  events,
+  trackIndex,
+  isPlaying,
+  elapsedSec,
+  timerSeconds,
+  timerRunning,
+  onTogglePlay,
+  onPrevTrack,
+  onNextTrack,
+  onSeek,
+  onStartTimer,
+  onToggleTimerRun,
+  onCopyClip,
+  onTogglePinClip,
+  onDeleteClip,
+  onToggleTodo,
+  onAddTodo,
+  onDeleteTodo,
+  onDismissNotification,
+  onAddEvent,
+  onDeleteEvent,
+  onOpenSettings,
+  onOpenClipboard,
+}) => {
+  const [selectedDay, setSelectedDay] = useState(0);
+  const [quickInput, setQuickInput] = useState('');
+  const [todoInput, setTodoInput] = useState('');
+
+  const track = SMOOTH_TRACKS[trackIndex] || SMOOTH_TRACKS[0];
+  const pct = track.durationSec > 0 ? Math.min(100, (elapsedSec / track.durationSec) * 100) : 0;
+
+  const hour = now.getHours();
+  const greeting =
+    hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
+
+  const clockStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const dayLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const formattedDay = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+
+  const openTodoCount = todos.filter((t) => !t.done).length;
+  const unreadNotifCount = notifications.filter((n) => !n.read).length;
+
+  const stashPreview = clips.filter((c) => c.kind !== 'picture').slice(0, 4);
+  const dayEvents = events.filter((e) => e.dayOffset === selectedDay);
+
+  const handleQuickAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = quickInput.trim();
+    if (!raw) return;
+    // Detect optional HH:MM time
+    const match = raw.match(/(\d{1,2}[:h]\d{2})/);
+    const time = match ? match[1].replace('h', ':') : '13:00';
+    const title = match ? raw.replace(match[0], '').trim() : raw;
+    onAddEvent(selectedDay, time, title || raw);
+    setQuickInput('');
+  };
+
+  const handleTodoSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = todoInput.trim();
+    if (!cleaned) return;
+    onAddTodo(cleaned);
+    setTodoInput('');
+  };
+
+  const timerLabel =
+    timerSeconds === null
+      ? 'Minuteur : 1h 30...'
+      : `${formatDuration(timerSeconds)}${timerRunning ? '' : ' · pause'}`;
+
+  return (
+    <section
+      aria-label="Panneau d'accueil Smooth"
+      className="smooth-glass rounded-[28px] p-5 w-full sm:w-[392px] shrink-0 animate-smooth-drop flex flex-col gap-3"
+    >
+      {/* Header Greeting & Clock */}
+      <header className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="font-headline font-semibold text-[19px] leading-tight smooth-text truncate">
+            {greeting}, {config.userName}
+          </h1>
+          <p className="text-[12.5px] smooth-dim mt-0.5">{formattedDay}</p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="font-display font-semibold text-[28px] leading-none tracking-tight smooth-text tabular-nums">
+            {clockStr}
+          </span>
+          <button
+            type="button"
+            aria-label="Paramètres Smooth"
+            onClick={onOpenSettings}
+            className="w-8 h-8 rounded-full flex items-center justify-center smooth-dim hover:smooth-text hover:bg-[var(--smooth-card)] transition-colors cursor-pointer"
+          >
+            <Settings className="w-[17px] h-[17px]" />
+          </button>
+        </div>
+      </header>
+
+      {/* Media Player Card */}
+      {config.showMedia && (
+        <div
+          className="rounded-[20px] p-3 flex items-center gap-3.5 border border-white/15"
+          style={{
+            background:
+              config.theme === 'dark'
+                ? 'linear-gradient(125deg, rgba(114, 96, 68, 0.34) 0%, rgba(44, 38, 38, 0.56) 100%)'
+                : 'linear-gradient(125deg, rgba(226, 211, 184, 0.55) 0%, rgba(242, 238, 246, 0.65) 100%)',
+          }}
+        >
+          <div className="w-[74px] h-[74px] rounded-[14px] overflow-hidden shrink-0 shadow-sm">
+            <SpatialImage
+              src={SMOOTH_ASSETS.albumNorthern}
+              alt={track.title}
+              fallbackLabel="NL"
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-title font-semibold text-[14px] smooth-text truncate">
+                  {track.title}
+                </div>
+                <div className="text-[12px] smooth-dim truncate">{track.artist}</div>
+              </div>
+              <button
+                type="button"
+                aria-label="Périphérique de sortie"
+                onClick={onOpenClipboard}
+                className="p-1 rounded-md smooth-dim hover:smooth-text transition-colors cursor-pointer"
+              >
+                <Tv className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[10.5px] smooth-dim tabular-nums">
+                {formatDuration(elapsedSec)}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={track.durationSec}
+                value={elapsedSec}
+                aria-label="Progression de lecture"
+                onChange={(e) => onSeek(Number(e.target.value))}
+                className="smooth-scrubber flex-1"
+                style={{
+                  background: `linear-gradient(to right, #e5b769 ${pct}%, rgba(128,128,140,0.32) ${pct}%)`,
+                }}
+              />
+              <span className="font-mono text-[10.5px] smooth-dim tabular-nums">
+                {formatDuration(track.durationSec)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-center gap-4 pt-0.5">
+              <button
+                type="button"
+                aria-label="Piste précédente"
+                onClick={onPrevTrack}
+                className="smooth-dim hover:smooth-text transition-colors cursor-pointer"
+              >
+                <SkipBack className="w-4 h-4 fill-current" />
+              </button>
+              <button
+                type="button"
+                aria-label={isPlaying ? 'Pause' : 'Lecture'}
+                onClick={onTogglePlay}
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                style={{
+                  backgroundColor: config.theme === 'dark' ? '#f6f6f8' : '#16161a',
+                  color: config.theme === 'dark' ? '#16161a' : '#f6f6f8',
+                }}
+              >
+                {isPlaying ? (
+                  <Pause className="w-3.5 h-3.5 fill-current" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="Piste suivante"
+                onClick={onNextTrack}
+                className="smooth-dim hover:smooth-text transition-colors cursor-pointer"
+              >
+                <SkipForward className="w-4 h-4 fill-current" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Timer & Focus Row */}
+      {config.showTimer && (
+        <div className="smooth-card rounded-[16px] px-2.5 py-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={timerSeconds === null ? () => onStartTimer(90) : onToggleTimerRun}
+            className="flex items-center gap-1.5 text-[12px] smooth-dim hover:smooth-text min-w-0 flex-1 pl-1 cursor-pointer tabular-nums"
+          >
+            <Timer className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{timerLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onStartTimer(5)}
+            className="px-2.5 py-1.5 rounded-[10px] smooth-track text-[11.5px] font-semibold smooth-text hover:opacity-85 transition-opacity whitespace-nowrap cursor-pointer"
+          >
+            5 min
+          </button>
+          <button
+            type="button"
+            onClick={() => onStartTimer(15)}
+            className="px-2.5 py-1.5 rounded-[10px] smooth-track text-[11.5px] font-semibold smooth-text hover:opacity-85 transition-opacity whitespace-nowrap cursor-pointer"
+          >
+            15 min
+          </button>
+          <button
+            type="button"
+            onClick={() => onStartTimer(25)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[11.5px] font-semibold whitespace-nowrap shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+            style={{
+              backgroundColor: 'var(--smooth-accent)',
+              color: 'var(--smooth-on-accent)',
+            }}
+          >
+            <Target className="w-3.5 h-3.5" />
+            <span>Focus 25</span>
+          </button>
+        </div>
+      )}
+
+      {/* Segmented Tabs: Réserve | À faire | Notifications */}
+      <div className="smooth-well rounded-[12px] p-1 grid grid-cols-3 gap-1">
+        {([
+          { id: 'stash' as HomeTab, label: 'Réserve', count: null },
+          { id: 'todo' as HomeTab, label: 'À faire', count: openTodoCount },
+          { id: 'notifications' as HomeTab, label: 'Alertes', count: unreadNotifCount || notifications.length },
+        ]).map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onTabChange(item.id)}
+              className={`py-1.5 px-2 rounded-[9px] text-[12px] font-medium transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                active ? 'smooth-raised smooth-text' : 'smooth-dim hover:smooth-text'
+              }`}
+            >
+              <span>{item.label}</span>
+              {item.count !== null && item.count > 0 && (
+                <span className="font-mono text-[10.5px] smooth-faint tabular-nums">{item.count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Body */}
+      <div className="min-h-[168px] flex flex-col gap-1">
+        {tab === 'stash' &&
+          stashPreview.map((item) => (
+            <div
+              key={item.id}
+              className="group flex items-center justify-between gap-2.5 px-2 py-1.5 rounded-[12px] hover:bg-[var(--smooth-card)] transition-colors"
+            >
+              <button
+                type="button"
+                onClick={() => onCopyClip(item)}
+                className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+              >
+                <span className="w-8 h-8 rounded-[10px] smooth-track flex items-center justify-center shrink-0 smooth-dim">
+                  {item.kind === 'code' ? (
+                    <KeyRound className="w-4 h-4" />
+                  ) : item.kind === 'link' ? (
+                    <Link2 className="w-4 h-4" />
+                  ) : item.kind === 'file' ? (
+                    <FileText className="w-4 h-4" />
+                  ) : (
+                    <span className="text-[11px] font-semibold">Aa</span>
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-medium smooth-text truncate">{item.title}</div>
+                  {item.kind === 'code' && (
+                    <div className="text-[10.5px] smooth-dim truncate">{item.subtitle}</div>
+                  )}
+                </div>
+              </button>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[10.5px] smooth-faint tabular-nums">{item.time}</span>
+                {item.pinned && (
+                  <button
+                    type="button"
+                    aria-label="Désépingler"
+                    onClick={() => onTogglePinClip(item.id)}
+                    className="text-[var(--smooth-accent)] cursor-pointer"
+                  >
+                    <Pin className="w-3 h-3" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Supprimer"
+                  onClick={() => onDeleteClip(item.id)}
+                  className="p-0.5 smooth-faint hover:smooth-text transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+
+        {tab === 'todo' && (
+          <div className="flex flex-col gap-1.5">
+            {todos.map((todo) => (
+              <div
+                key={todo.id}
+                className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[11px] smooth-card"
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleTodo(todo.id)}
+                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                >
+                  {todo.done ? (
+                    <CircleCheck className="w-4 h-4 text-success shrink-0" />
+                  ) : (
+                    <Circle className="w-4 h-4 smooth-faint shrink-0" />
+                  )}
+                  <span
+                    className={`text-[12.5px] truncate ${
+                      todo.done ? 'line-through smooth-faint' : 'smooth-text'
+                    }`}
+                  >
+                    {todo.text}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Supprimer la tâche"
+                  onClick={() => onDeleteTodo(todo.id)}
+                  className="p-0.5 smooth-faint hover:smooth-text cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+            <form onSubmit={handleTodoSubmit} className="mt-1">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-[11px] smooth-well">
+                <Plus className="w-3.5 h-3.5 smooth-faint shrink-0" />
+                <input
+                  type="text"
+                  value={todoInput}
+                  onChange={(e) => setTodoInput(e.target.value)}
+                  placeholder="Ajouter une tâche..."
+                  className="w-full bg-transparent text-[12px] smooth-text placeholder:text-[var(--smooth-faint)] focus:outline-none"
+                />
+              </div>
+            </form>
+          </div>
+        )}
+
+        {tab === 'notifications' && (
+          <div className="flex flex-col gap-1.5">
+            {notifications.length === 0 ? (
+              <div className="py-10 text-center text-[12px] smooth-faint">
+                Aucune notification pour le moment.
+              </div>
+            ) : (
+              notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className="flex items-start justify-between gap-2 px-3 py-2 rounded-[12px] smooth-card"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-[12px]">
+                      <span className="font-semibold smooth-text">{n.title}</span>
+                      <span className="text-[10.5px] smooth-faint">{n.time}</span>
+                    </div>
+                    <p className="text-[11.5px] smooth-dim leading-snug mt-0.5">{n.body}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Fermer la notification"
+                    onClick={() => onDismissNotification(n.id)}
+                    className="p-0.5 smooth-faint hover:smooth-text cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Calendar & Agenda Section */}
+      {config.showCalendar && (
+        <div className="flex flex-col gap-2.5 pt-1 border-t smooth-divider">
+          <div className="flex items-center justify-between px-0.5 pt-1">
+            <span className="text-[13px] font-semibold smooth-text">Mai 2026</span>
+            <div className="flex items-center gap-1 smooth-dim">
+              <button
+                type="button"
+                aria-label="Jour précédent"
+                onClick={() => setSelectedDay((d) => Math.max(-3, d - 1))}
+                className="p-1 rounded-md hover:bg-[var(--smooth-card)] cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Jour suivant"
+                onClick={() => setSelectedDay((d) => Math.min(3, d + 1))}
+                className="p-1 rounded-md hover:bg-[var(--smooth-card)] cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {WEEK_DAYS.map((d) => {
+              const active = d.offset === selectedDay;
+              const eventCount = events.filter((e) => e.dayOffset === d.offset).length;
+              return (
+                <button
+                  key={d.num}
+                  type="button"
+                  onClick={() => setSelectedDay(d.offset)}
+                  className="flex flex-col items-center gap-1 cursor-pointer"
+                >
+                  <span className="text-[10.5px] smooth-dim">{d.dow}</span>
+                  <span
+                    className={`w-8 h-8 rounded-[10px] flex flex-col items-center justify-center text-[12px] font-semibold tabular-nums transition-all ${
+                      active
+                        ? 'shadow-sm'
+                        : 'smooth-text hover:bg-[var(--smooth-card)]'
+                    }`}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: 'var(--smooth-accent)',
+                            color: 'var(--smooth-on-accent)',
+                          }
+                        : undefined
+                    }
+                  >
+                    <span>{d.num}</span>
+                    {eventCount > 0 && (
+                      <span className="flex gap-[2px] -mt-0.5">
+                        {Array.from({ length: Math.min(3, eventCount) }).map((_, idx) => (
+                          <span
+                            key={idx}
+                            className="w-[3px] h-[3px] rounded-full"
+                            style={{
+                              backgroundColor: active
+                                ? 'var(--smooth-on-accent)'
+                                : 'var(--smooth-accent)',
+                            }}
+                          />
+                        ))}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Agenda events */}
+          <div className="flex flex-col gap-1.5">
+            {dayEvents.length === 0 ? (
+              <div className="smooth-card rounded-[11px] px-3 py-2 text-[12px] smooth-faint">
+                Aucun événement prévu ce jour.
+              </div>
+            ) : (
+              dayEvents.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="group smooth-card rounded-[11px] px-3 py-2 flex items-center justify-between gap-2 relative overflow-hidden"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-[3px] h-5 rounded-full shrink-0"
+                      style={{ backgroundColor: 'var(--smooth-accent)' }}
+                    />
+                    <span className="font-mono text-[11.5px] smooth-dim tabular-nums shrink-0">
+                      {ev.time}
+                    </span>
+                    <span className="text-[12.5px] font-medium smooth-text truncate">{ev.title}</span>
+                    {ev.place && (
+                      <span className="text-[11px] smooth-faint truncate hidden sm:inline">
+                        {ev.place}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Supprimer ${ev.title}`}
+                    onClick={() => onDeleteEvent(ev.id)}
+                    className="opacity-0 group-hover:opacity-100 p-0.5 smooth-faint hover:smooth-text transition-opacity cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Quick-add input */}
+          <form onSubmit={handleQuickAdd}>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-[11px] smooth-well">
+              <Plus className="w-3.5 h-3.5 smooth-faint shrink-0" />
+              <input
+                type="text"
+                value={quickInput}
+                onChange={(e) => setQuickInput(e.target.value)}
+                placeholder="Ajouter aujourd’hui : déjeuner 13:00"
+                className="w-full bg-transparent text-[12px] smooth-text placeholder:text-[var(--smooth-faint)] focus:outline-none"
+              />
+            </div>
+          </form>
+        </div>
+      )}
+    </section>
+  );
+};
