@@ -15,7 +15,7 @@
     "lint": "tsc --noEmit",
     "app:bundle": "esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --external:vite --outfile=dist-electron/main.cjs --log-level=warning",
     "app:start": "npm run app:bundle && electron .",
-    "app:build": "npm run build && npm run app:bundle && electron-builder --win nsis portable"
+    "app:build": "npm run build && npm run app:bundle && electron-builder --win nsis portable --publish never"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
