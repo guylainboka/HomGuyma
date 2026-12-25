@@ -1,0 +1,42 @@
+# HomGuyma — packaging Windows (style "Smooth" : portable + installable)
+appId: com.homguyma.desktop
+productName: HomGuyma
+copyright: HomGuyma contributors
+
+directories:
+  output: release
+  buildResources: build
+
+# Only these are packed into app.asar — the main process is fully bundled,
+# so no node_modules are needed at runtime.
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!**/*.map"
+
+asar: true
+compression: maximum
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+
+# Installer: per-user (no admin needed), desktop + start menu shortcuts, real uninstaller.
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  allowElevation: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: HomGuyma
+  uninstallDisplayName: HomGuyma
+  artifactName: HomGuyma-Setup-${version}.exe
+
+portable:
+  artifactName: HomGuyma-${version}-portable.exe

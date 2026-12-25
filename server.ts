@@ -4,12 +4,40 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { homguyDb } from './server/database.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const PORT = Number(process.env.PORT) || 3000;
-const isProd = process.env.NODE_ENV === 'production';
+// Directory of this module, safe in ESM (tsx dev) and in the esbuild CJS bundle.
+function moduleDir(): string {
+  try {
+    const u = (import.meta as unknown as { url?: string }).url;
+    if (typeof u === 'string' && u) return path.dirname(fileURLToPath(u));
+  } catch {
+    // not available
+  }
+  try {
+    if (typeof __dirname === 'string') return __dirname;
+  } catch {
+    // not defined in ESM
+  }
+  return process.cwd();
+}
 
-async function startServer() {
+export interface ServerOptions {
+  port?: number;
+  host?: string;
+}
+
+export interface RunningServer {
+  server: ReturnType<import('express').Express['listen']>;
+  port: number;
+}
+
+async function startServer(options: ServerOptions = {}): Promise<RunningServer> {
+  // Port 0 = random free port (used by the desktop app); unset/invalid → 3000 (web dev default).
+  const rawPort = options.port ?? process.env.PORT;
+  const parsedPort = rawPort === undefined || rawPort === null ? NaN : Number(rawPort);
+  const PORT = Number.isFinite(parsedPort) ? parsedPort : 3000;
+  const HOST = options.host || '0.0.0.0';
+  const isProd = process.env.NODE_ENV === 'production';
+
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10mb' }));
@@ -262,19 +290,46 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    // Built renderer files. The Electron bundle overrides this via HOMGUY_DIST_DIR
+    // because __dirname there is dist-electron/, not the project root.
+    const distDir = process.env.HOMGUY_DIST_DIR
+      ? path.resolve(process.env.HOMGUY_DIST_DIR)
+      : path.resolve(moduleDir(), 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`HomGuy local server listening on http://localhost:${PORT} (SQLite: data/homguy.db)`);
+  const server = app.listen(PORT, HOST);
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', resolve);
+    server.once('error', reject);
+  });
+  const realPort = (server.address() as { port: number }).port;
+  console.log(`HomGuy server listening on http://${HOST}:${realPort} (SQLite: ${process.env.HOMGUY_DATA_DIR || 'data'}/homguy.db, mode: ${isProd ? 'production' : 'development'})`);
+  return { server, port: realPort };
+}
+
+// Auto-start only when this file is the entry point (npm run dev / start).
+// The Electron desktop app imports startServer() instead and controls port/host.
+function isDirectRun(): boolean {
+  try {
+    const u = (import.meta as unknown as { url?: string }).url;
+    if (typeof u === 'string' && u && process.argv[1]) {
+      return u === new URL(`file://${path.resolve(process.argv[1]).replace(/\\/g, '/')}`).href;
+    }
+  } catch {
+    // import.meta unavailable (CJS bundle): never auto-start there
+  }
+  return false;
+}
+
+if (isDirectRun()) {
+  startServer().catch((err) => {
+    console.error('Failed to start HomGuy server:', err);
+    process.exit(1);
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start HomGuy server:', err);
-  process.exit(1);
-});
+export { startServer };

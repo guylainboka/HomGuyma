@@ -1,12 +1,22 @@
+# Dependencies
 node_modules/
-build/
+
+# Build outputs
 dist/
-coverage/
-.DS_Store
-*.log
-.env*
+dist-electron/
+release/
+
+# Runtime data (SQLite, wallpapers — recreated automatically)
+data/
+
+# Environment / secrets
+.env
+.env.*
 !.env.example
-data/*.db
-data/*.db-wal
-data/*.db-shm
-data/*.tmp
+
+# Logs
+*.log
+
+# OS junk
+.DS_Store
+Thumbs.db

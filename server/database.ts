@@ -3,10 +3,28 @@ import path from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Directory of this module, safe in ESM (tsx dev) and in the esbuild CJS bundle
+// where import.meta is unavailable.
+function moduleDir(): string {
+  try {
+    const u = (import.meta as unknown as { url?: string }).url;
+    if (typeof u === 'string' && u) return path.dirname(fileURLToPath(u));
+  } catch {
+    // not available
+  }
+  try {
+    if (typeof __dirname === 'string') return __dirname;
+  } catch {
+    // not defined in ESM
+  }
+  return process.cwd();
+}
 
-export const DATA_DIR = path.resolve(__dirname, '..', 'data');
+// Data folder: overridable so the packaged desktop app (Electron) can point it
+// at the writable per-user directory (%APPDATA%/HomGuyma/data on Windows).
+export const DATA_DIR = process.env.HOMGUY_DATA_DIR
+  ? path.resolve(process.env.HOMGUY_DATA_DIR)
+  : path.resolve(moduleDir(), '..', 'data');
 export const DB_FILENAME = 'homguy.db';
 export const DB_RELATIVE_PATH = 'data/homguy.db';
 export const SCHEMA_VERSION = 1;
