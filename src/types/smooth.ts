@@ -25,6 +25,7 @@ export type SettingsPage =
 
 export type WallpaperCategory =
   | 'all'
+  | 'custom'
   | 'default'
   | 'movies'
   | 'gaming'
@@ -42,6 +43,7 @@ export interface WallpaperItem {
   objectPosition?: string;
   recommendedTheme?: SmoothTheme;
   remastered?: boolean;
+  isCustom?: boolean;
 }
 
 export type NotificationCategory = 'system' | 'message' | 'media' | 'app' | 'alert';
@@ -86,7 +88,8 @@ export interface SmoothTodo {
 
 export interface SmoothAgendaEvent {
   id: string;
-  dayOffset: number; // 0 = selected default Thu 14
+  dayOffset: number; // relative offset fallback
+  dateKey?: string; // real YYYY-MM-DD date
   time: string;
   title: string;
   place?: string;
@@ -111,6 +114,7 @@ export interface IncomingNotification extends SmoothNotification {
 
 export interface SmoothConfig {
   userName: string;
+  onboardingCompleted: boolean;
   theme: SmoothTheme;
   accent: SmoothAccent;
   wallpaperId: string;
@@ -156,3 +160,22 @@ export interface ToastItem {
   id: string;
   text: string;
 }
+
+export interface LocalDbInfo {
+  engine: string;
+  fileName: string;
+  relativePath: string;
+  journalMode: string;
+  schemaVersion: number;
+  sizeBytes: number;
+  lastSavedAt: string;
+  counts: {
+    clips: number;
+    todos: number;
+    events: number;
+    notifications: number;
+    recentApps: number;
+    customWallpapers: number;
+  };
+}
+

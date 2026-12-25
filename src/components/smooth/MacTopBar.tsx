@@ -28,6 +28,7 @@ interface MacTopBarProps {
   settingsOpen: boolean;
   isPlaying: boolean;
   timerSeconds: number | null;
+  liveTempC?: number | null;
   onToggleHome: () => void;
   onToggleLeftPanel: (mode: LeftPanelMode) => void;
   onToggleRecent: () => void;
@@ -46,6 +47,7 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
   settingsOpen,
   isPlaying,
   timerSeconds,
+  liveTempC,
   onToggleHome,
   onToggleLeftPanel,
   onToggleRecent,
@@ -57,7 +59,8 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
     ? `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
     : now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-  const tempVal = config.tempUnit === 'F' ? 63 : 17;
+  const baseTempC = typeof liveTempC === 'number' ? liveTempC : 17;
+  const tempVal = config.tempUnit === 'F' ? Math.round((baseTempC * 9) / 5 + 32) : baseTempC;
 
   const sparkPoints = CPU_SPARKLINE.map((val, idx) => {
     const x = (idx / (CPU_SPARKLINE.length - 1)) * 34;

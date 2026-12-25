@@ -1,13 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Check,
   ChevronRight,
+  Database,
+  Download,
+  HardDrive,
   Home,
   Image as ImageIcon,
   Info,
   LayoutPanelTop,
+  LocateFixed,
   Palette,
+  RefreshCw,
   RotateCcw,
   Search,
   Send,
@@ -17,20 +22,23 @@ import {
   SkipForward,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import {
+  LocalDbInfo,
   NotificationPosition,
   SettingsPage,
   SmoothAccent,
   SmoothConfig,
   WallpaperCategory,
+  WallpaperItem,
   WallpaperPresetId,
 } from '../../types/smooth';
 import {
   SMOOTH_ASSETS,
   WALLPAPER_CATEGORIES,
-  WALLPAPER_PACK,
   WALLPAPER_PRESETS,
 } from '../../data/smoothData';
 import { SmoothLogoMark } from './AppIcons';
@@ -39,12 +47,24 @@ interface SettingsModalProps {
   open: boolean;
   initialPage?: SettingsPage;
   config: SmoothConfig;
+  allWallpapers: WallpaperItem[];
+  weatherLoading: boolean;
+  dbInfo: LocalDbInfo | null;
   onUpdate: (patch: Partial<SmoothConfig>) => void;
   onSelectWallpaper: (id: string) => void;
   onCycleWallpaper: () => void;
   onRandomWallpaper: () => void;
+  onUploadWallpaper: (file: File) => void;
+  onDeleteCustomWallpaper: (id: string) => void;
   onApplyWallpaperPreset: (presetId: WallpaperPresetId) => void;
+  onRefreshWeather: (city?: string) => void;
+  onLocateWeather: () => void;
   onTestNotification: () => void;
+  onReplayOnboarding: () => void;
+  onExportSqlite: () => void;
+  onExportBackup: () => void;
+  onImportBackup: (file: File) => void;
+  onRefreshDbInfo: () => void;
   onReset: () => void;
   onClose: () => void;
 }
@@ -108,17 +128,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   initialPage = 'look',
   config,
+  allWallpapers,
+  weatherLoading,
+  dbInfo,
   onUpdate,
   onSelectWallpaper,
   onCycleWallpaper,
   onRandomWallpaper,
+  onUploadWallpaper,
+  onDeleteCustomWallpaper,
   onApplyWallpaperPreset,
+  onRefreshWeather,
+  onLocateWeather,
   onTestNotification,
+  onReplayOnboarding,
+  onExportSqlite,
+  onExportBackup,
+  onImportBackup,
+  onRefreshDbInfo,
   onReset,
   onClose,
 }) => {
   const [page, setPage] = useState<SettingsPage>(initialPage);
   const [wpCategory, setWpCategory] = useState<WallpaperCategory>('all');
+  const wpFileRef = useRef<HTMLInputElement>(null);
+  const backupFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -129,11 +163,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   if (!open) return null;
 
   const activeWallpaper =
-    WALLPAPER_PACK.find((w) => w.id === config.wallpaperId) || WALLPAPER_PACK[0];
+    allWallpapers.find((w) => w.id === config.wallpaperId) || allWallpapers[0];
   const filteredWallpapers =
     wpCategory === 'all'
-      ? WALLPAPER_PACK
-      : WALLPAPER_PACK.filter((w) => w.category === wpCategory);
+      ? allWallpapers
+      : allWallpapers.filter((w) => w.category === wpCategory);
   const activePreviewSrc =
     activeWallpaper.id === 'auto'
       ? config.theme === 'dark'
@@ -219,17 +253,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                 </div>
 
-                <div className="smooth-card rounded-[16px] px-4 py-3.5 flex items-center justify-between gap-4">
+                <div className="smooth-card rounded-[16px] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-[13.5px] font-semibold smooth-text">Ville météo</div>
-                    <div className="text-[12px] smooth-dim">Affichée dans l’îlot et le panneau météo</div>
+                    <div className="text-[13.5px] font-semibold smooth-text">Ville météo en direct</div>
+                    <div className="text-[12px] smooth-dim">Données réelles via Open-Meteo</div>
                   </div>
-                  <input
-                    type="text"
-                    value={config.city}
-                    onChange={(e) => onUpdate({ city: e.target.value })}
-                    className="w-36 px-3 py-1.5 rounded-[10px] smooth-well border border-[var(--smooth-line)] text-[13px] smooth-text focus:outline-none focus:ring-1 focus:ring-[var(--smooth-accent)]"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={config.city}
+                      onChange={(e) => onUpdate({ city: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') onRefreshWeather(config.city);
+                      }}
+                      className="w-32 px-3 py-1.5 rounded-[10px] smooth-well border border-[var(--smooth-line)] text-[13px] smooth-text focus:outline-none focus:ring-1 focus:ring-[var(--smooth-accent)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onRefreshWeather(config.city)}
+                      title="Actualiser la météo"
+                      aria-label="Actualiser la météo"
+                      className="w-8 h-8 rounded-[10px] smooth-well hover:bg-[var(--smooth-card-hover)] flex items-center justify-center smooth-text cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${weatherLoading ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onLocateWeather}
+                      title="Ma position"
+                      aria-label="Ma position"
+                      className="w-8 h-8 rounded-[10px] smooth-well hover:bg-[var(--smooth-card-hover)] flex items-center justify-center smooth-text cursor-pointer"
+                    >
+                      <LocateFixed className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="smooth-card rounded-[16px] px-4 py-3.5 flex items-center justify-between gap-4">
@@ -259,6 +316,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   checked={config.format24h}
                   onChange={(v) => onUpdate({ format24h: v })}
                 />
+
+                <div className="smooth-card rounded-[16px] px-4 py-3.5 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-[13.5px] font-semibold smooth-text">
+                      Assistant de bienvenue
+                    </div>
+                    <div className="text-[12px] smooth-dim">
+                      Relancer la configuration rapide de première ouverture
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onReplayOnboarding}
+                    className="px-3.5 py-1.5 rounded-full smooth-well hover:bg-[var(--smooth-card-hover)] text-[12px] font-semibold smooth-text cursor-pointer whitespace-nowrap"
+                  >
+                    Relancer
+                  </button>
+                </div>
               </>
             )}
 
@@ -371,7 +446,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         Pack de fonds d’écran
                       </div>
                       <div className="text-[12px] smooth-dim truncate">
-                        Actuel : {activeWallpaper.title} · {WALLPAPER_PACK.length} fonds
+                        Actuel : {activeWallpaper.title} · {allWallpapers.length} fonds
                       </div>
                     </div>
                   </div>
@@ -382,16 +457,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {page === 'wallpapers' && (
               <div className="flex flex-col gap-4">
+                <input
+                  ref={wpFileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onUploadWallpaper(file);
+                    e.target.value = '';
+                  }}
+                />
+
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-[13.5px] font-semibold smooth-text truncate">
                       {activeWallpaper.title}
                     </div>
                     <div className="text-[12px] smooth-dim">
-                      {WALLPAPER_PACK.length} fonds disponibles · Enregistré automatiquement
+                      {allWallpapers.length} fonds disponibles · Importez vos propres images
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => wpFileRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full smooth-card hover:bg-[var(--smooth-card-hover)] text-[12px] font-semibold smooth-text transition-colors cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                      Importer
+                    </button>
                     <button
                       type="button"
                       onClick={onRandomWallpaper}
@@ -577,8 +672,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     const active = wpCategory === cat.id;
                     const count =
                       cat.id === 'all'
-                        ? WALLPAPER_PACK.length
-                        : WALLPAPER_PACK.filter((w) => w.category === cat.id).length;
+                        ? allWallpapers.length
+                        : allWallpapers.filter((w) => w.category === cat.id).length;
                     return (
                       <button
                         key={cat.id}
@@ -606,75 +701,114 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Wallpaper Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pb-2">
-                  {filteredWallpapers.map((wp) => {
-                    const isSelected = config.wallpaperId === wp.id;
-                    const isAuto = wp.id === 'auto';
-                    return (
-                      <button
-                        key={wp.id}
-                        type="button"
-                        onClick={() => onSelectWallpaper(wp.id)}
-                        aria-pressed={isSelected}
-                        className={`group relative aspect-[16/10] rounded-[14px] overflow-hidden text-left transition-all duration-200 cursor-pointer border ${
-                          isSelected
-                            ? 'ring-2 ring-[var(--smooth-accent)] ring-offset-2 ring-offset-transparent border-transparent shadow-md'
-                            : 'border-[var(--smooth-line)] hover:scale-[1.02] hover:shadow-md'
-                        }`}
-                      >
-                        {isAuto ? (
-                          <div className="w-full h-full grid grid-cols-2">
-                            <img
-                              src={SMOOTH_ASSETS.wallpaperLight}
-                              alt=""
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
-                            />
-                            <img
-                              src={SMOOTH_ASSETS.wallpaperDark}
-                              alt=""
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <img
-                            src={wp.src}
-                            alt={wp.title}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            style={{ objectPosition: wp.objectPosition || 'center' }}
-                          />
-                        )}
+                {filteredWallpapers.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => wpFileRef.current?.click()}
+                    className="smooth-card rounded-[18px] p-8 flex flex-col items-center gap-2 text-center hover:bg-[var(--smooth-card-hover)] transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-6 h-6" style={{ color: 'var(--smooth-accent)' }} />
+                    <div className="text-[13.5px] font-semibold smooth-text">
+                      Importer votre premier fond d’écran
+                    </div>
+                    <div className="text-[12px] smooth-dim">
+                      JPG, PNG ou WebP · Optimisé automatiquement
+                    </div>
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pb-2">
+                    {filteredWallpapers.map((wp) => {
+                      const isSelected = config.wallpaperId === wp.id;
+                      const isAuto = wp.id === 'auto';
+                      return (
+                        <div
+                          key={wp.id}
+                          className={`group relative aspect-[16/10] rounded-[14px] overflow-hidden transition-all duration-200 border ${
+                            isSelected
+                              ? 'ring-2 ring-[var(--smooth-accent)] ring-offset-2 ring-offset-transparent border-transparent shadow-md'
+                              : 'border-[var(--smooth-line)] hover:scale-[1.02] hover:shadow-md'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onSelectWallpaper(wp.id)}
+                            aria-pressed={isSelected}
+                            className="w-full h-full text-left cursor-pointer block"
+                          >
+                            {isAuto ? (
+                              <div className="w-full h-full grid grid-cols-2">
+                                <img
+                                  src={SMOOTH_ASSETS.wallpaperLight}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                                <img
+                                  src={SMOOTH_ASSETS.wallpaperDark}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            ) : (
+                              <img
+                                src={wp.src}
+                                alt={wp.title}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                style={{ objectPosition: wp.objectPosition || 'center' }}
+                              />
+                            )}
 
-                        {wp.remastered && (
-                          <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/55 backdrop-blur-md border border-white/20 text-[9.5px] font-semibold text-white tracking-wide">
-                            <Sparkles className="w-2.5 h-2.5 text-amber-300" />
-                            HD Pro
-                          </span>
-                        )}
+                            {wp.remastered && (
+                              <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/55 backdrop-blur-md border border-white/20 text-[9.5px] font-semibold text-white tracking-wide">
+                                <Sparkles className="w-2.5 h-2.5 text-amber-300" />
+                                HD Pro
+                              </span>
+                            )}
+                            {wp.isCustom && (
+                              <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/55 backdrop-blur-md border border-white/20 text-[9.5px] font-semibold text-white">
+                                Perso
+                              </span>
+                            )}
 
-                        <div className="absolute inset-x-0 bottom-0 px-2.5 py-2 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex items-end justify-between gap-2">
-                          <span className="text-[11.5px] font-semibold text-white truncate drop-shadow-sm">
-                            {wp.title}
-                          </span>
-                          {isSelected && (
-                            <span
-                              className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 shadow-sm"
-                              style={{
-                                backgroundColor: 'var(--smooth-accent)',
-                                color: 'var(--smooth-on-accent)',
+                            <div className="absolute inset-x-0 bottom-0 px-2.5 py-2 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex items-end justify-between gap-2">
+                              <span className="text-[11.5px] font-semibold text-white truncate drop-shadow-sm">
+                                {wp.title}
+                              </span>
+                              {isSelected && (
+                                <span
+                                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 shadow-sm"
+                                  style={{
+                                    backgroundColor: 'var(--smooth-accent)',
+                                    color: 'var(--smooth-on-accent)',
+                                  }}
+                                >
+                                  <Check className="w-3 h-3" strokeWidth={3} />
+                                </span>
+                              )}
+                            </div>
+                          </button>
+
+                          {wp.isCustom && (
+                            <button
+                              type="button"
+                              aria-label={`Supprimer ${wp.title}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteCustomWallpaper(wp.id);
                               }}
+                              className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 hover:bg-danger text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                             >
-                              <Check className="w-3 h-3" strokeWidth={3} />
-                            </span>
+                              <Trash2 className="w-3 h-3" />
+                            </button>
                           )}
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
@@ -890,13 +1024,138 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {page === 'privacy' && (
-              <div className="smooth-card rounded-[16px] p-4 space-y-2 text-[13px] smooth-dim leading-relaxed">
-                <div className="font-semibold smooth-text">Données locales uniquement</div>
-                <p>
-                  Toutes vos préférences, tâches, événements et éléments du presse-papiers sont
-                  conservés localement dans votre navigateur. Aucune donnée n’est envoyée à un
-                  serveur externe.
-                </p>
+              <div className="flex flex-col gap-3">
+                {/* Real Local SQLite 3 Database Card */}
+                <div className="smooth-card rounded-[18px] p-4 space-y-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div
+                        className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--smooth-accent) 16%, transparent)',
+                          color: 'var(--smooth-accent)',
+                        }}
+                      >
+                        <Database className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-[14px] font-semibold smooth-text flex items-center gap-2">
+                          Base de données locale SQLite 3
+                          <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                            <HardDrive className="w-3 h-3" />
+                            100 % hors ligne
+                          </span>
+                        </div>
+                        <div className="text-[12px] smooth-dim mt-0.5">
+                          {dbInfo
+                            ? `Fichier ${dbInfo.relativePath} · Mode ${dbInfo.journalMode} · Schéma v${dbInfo.schemaVersion}`
+                            : 'Connexion à la base locale…'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={onRefreshDbInfo}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full smooth-well hover:bg-[var(--smooth-card-hover)] text-[12px] font-semibold smooth-text cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Actualiser
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onExportSqlite}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer shadow-sm"
+                        style={{
+                          backgroundColor: 'var(--smooth-accent)',
+                          color: 'var(--smooth-on-accent)',
+                        }}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Exporter .db
+                      </button>
+                    </div>
+                  </div>
+
+                  {dbInfo && (
+                    <>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {[
+                          { label: 'Taille disque', value: dbInfo.sizeBytes >= 1024 * 1024 ? `${(dbInfo.sizeBytes / (1024 * 1024)).toFixed(2)} Mo` : `${Math.max(1, Math.round(dbInfo.sizeBytes / 1024))} Ko` },
+                          { label: 'Tâches', value: String(dbInfo.counts.todos) },
+                          { label: 'Événements', value: String(dbInfo.counts.events) },
+                          { label: 'Presse-papiers', value: String(dbInfo.counts.clips) },
+                          { label: 'Alertes', value: String(dbInfo.counts.notifications) },
+                          { label: 'Fonds perso', value: String(dbInfo.counts.customWallpapers) },
+                          { label: 'Apps récentes', value: String(dbInfo.counts.recentApps) },
+                          {
+                            label: 'Dernière écriture',
+                            value: new Date(dbInfo.lastSavedAt).toLocaleTimeString('fr-FR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            }),
+                          },
+                        ].map((stat) => (
+                          <div key={stat.label} className="smooth-well rounded-[12px] px-3 py-2">
+                            <div className="text-[10.5px] smooth-dim">{stat.label}</div>
+                            <div className="text-[13.5px] font-semibold smooth-text tabular-nums">
+                              {stat.value}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  <p className="text-[12px] smooth-dim leading-relaxed">
+                    Toutes vos données sont stockées directement sur le disque dans une vraie base
+                    relationnelle SQLite (<code className="font-mono text-[11px]">data/homguy.db</code>),
+                    prête pour un fonctionnement local type logiciel Windows (.exe). Vous pouvez
+                    télécharger le fichier <code className="font-mono text-[11px]">.db</code> et
+                    l’ouvrir avec DB Browser for SQLite.
+                  </p>
+                </div>
+
+                <div className="smooth-card rounded-[16px] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[13.5px] font-semibold smooth-text">
+                      Sauvegarde portable (.json)
+                    </div>
+                    <div className="text-[12px] smooth-dim">
+                      Exporter ou restaurer l’intégralité des tables SQLite depuis un fichier JSON
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={backupFileRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) onImportBackup(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => backupFileRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full smooth-well hover:bg-[var(--smooth-card-hover)] text-[12px] font-semibold smooth-text cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Importer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onExportBackup}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full smooth-well hover:bg-[var(--smooth-card-hover)] text-[12px] font-semibold smooth-text cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Exporter JSON
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -906,13 +1165,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <SmoothLogoMark className="w-8 h-8" />
                   <div>
                     <div className="font-headline font-semibold text-[18px] smooth-text">HomGuy</div>
-                    <div className="text-[12.5px] smooth-dim">Bureau spatial Windows · Édition verre</div>
+                    <div className="text-[12.5px] smooth-dim">
+                      Bureau spatial Windows · Base locale SQLite 3
+                    </div>
                   </div>
                 </div>
                 <p className="text-[13px] smooth-dim leading-relaxed">
-                  Un shell Windows 11 moderne : une barre flottante d’îlots en verre teinté par le
-                  fond d’écran, une pilule centrale dynamique, météo, réglages rapides, panneau
-                  d’accueil, menu Démarrer et presse-papiers (Win+V).
+                  Un shell Windows 11 moderne pensé pour tourner localement comme un exécutable :
+                  barre flottante en verre dépoli, tiroir d’applications récentes, fonds d’écran HD
+                  retouchés avec flou gaussien, notifications personnalisables et vraie base de
+                  données SQLite 3 sur disque (<code className="font-mono text-[11.5px]">data/homguy.db</code>).
                 </p>
                 <button
                   type="button"

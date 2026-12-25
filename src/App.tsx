@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   HomeTab,
   IncomingNotification,
   LeftPanelMode,
+  LocalDbInfo,
   SettingsPage,
   SmoothAgendaEvent,
   SmoothAppId,
@@ -11,6 +12,7 @@ import {
   SmoothTodo,
   StashClipItem,
   ToastItem,
+  WallpaperItem,
   WallpaperPresetId,
 } from './types/smooth';
 import {
@@ -36,9 +38,17 @@ import { StartPanel } from './components/smooth/StartPanel';
 import { ClipboardModal } from './components/smooth/ClipboardModal';
 import { SettingsModal } from './components/smooth/SettingsModal';
 import { IncomingNotifications } from './components/smooth/IncomingNotifications';
+import { OnboardingModal } from './components/smooth/OnboardingModal';
 import { playNotificationChime } from './utils/sound';
+import {
+  fetchLiveWeatherByCity,
+  fetchLiveWeatherByCoords,
+  LiveWeatherData,
+} from './utils/weather';
+import { processCustomWallpaperFile } from './utils/wallpaperUpload';
+import { localDb } from './utils/localDb';
 
-const STORAGE_KEY = 'homguy_shell_state_v1';
+const LEGACY_STORAGE_KEY = 'homguy_shell_state_v1';
 
 const INITIAL_RECENT_APPS: RecentAppEntry[] = [
   { id: 'explorer', time: 'à l’instant', active: true },
@@ -48,59 +58,24 @@ const INITIAL_RECENT_APPS: RecentAppEntry[] = [
   { id: 'paint', time: '28 min' },
 ];
 
-interface PersistedState {
-  config: SmoothConfig;
-  clips: StashClipItem[];
-  todos: SmoothTodo[];
-  events: SmoothAgendaEvent[];
-  notifications: SmoothNotification[];
-  recentApps: RecentAppEntry[];
-}
-
-function loadState(): PersistedState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      return {
-        config: { ...DEFAULT_SMOOTH_CONFIG, ...(parsed.config || {}) },
-        clips: Array.isArray(parsed.clips) && parsed.clips.length > 0 ? parsed.clips : INITIAL_CLIPS,
-        todos: Array.isArray(parsed.todos) ? parsed.todos : INITIAL_TODOS,
-        events: Array.isArray(parsed.events) ? parsed.events : INITIAL_EVENTS,
-        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : INITIAL_NOTIFICATIONS,
-        recentApps:
-          Array.isArray(parsed.recentApps) && parsed.recentApps.length > 0
-            ? parsed.recentApps
-            : INITIAL_RECENT_APPS,
-      };
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return {
-    config: DEFAULT_SMOOTH_CONFIG,
-    clips: INITIAL_CLIPS,
-    todos: INITIAL_TODOS,
-    events: INITIAL_EVENTS,
-    notifications: INITIAL_NOTIFICATIONS,
-    recentApps: INITIAL_RECENT_APPS,
-  };
-}
-
 export default function App() {
-  const initial = loadState();
-  const [config, setConfig] = useState<SmoothConfig>(initial.config);
-  const [clips, setClips] = useState<StashClipItem[]>(initial.clips);
-  const [todos, setTodos] = useState<SmoothTodo[]>(initial.todos);
-  const [events, setEvents] = useState<SmoothAgendaEvent[]>(initial.events);
-  const [notifications, setNotifications] = useState<SmoothNotification[]>(initial.notifications);
-  const [recentApps, setRecentApps] = useState<RecentAppEntry[]>(initial.recentApps);
+  const [config, setConfig] = useState<SmoothConfig>(DEFAULT_SMOOTH_CONFIG);
+  const [clips, setClips] = useState<StashClipItem[]>(INITIAL_CLIPS);
+  const [todos, setTodos] = useState<SmoothTodo[]>(INITIAL_TODOS);
+  const [events, setEvents] = useState<SmoothAgendaEvent[]>(INITIAL_EVENTS);
+  const [notifications, setNotifications] = useState<SmoothNotification[]>(INITIAL_NOTIFICATIONS);
+  const [recentApps, setRecentApps] = useState<RecentAppEntry[]>(INITIAL_RECENT_APPS);
+  const [customWallpapers, setCustomWallpapers] = useState<WallpaperItem[]>([]);
+  const [dbInfo, setDbInfo] = useState<LocalDbInfo | null>(null);
+  const [dbLoaded, setDbLoaded] = useState(false);
+  const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const configSaveTimerRef = useRef<number | null>(null);
 
   const [homeOpen, setHomeOpen] = useState(true);
   const [leftOpen, setLeftOpen] = useState(true);
-  const [leftMode, setLeftMode] = useState<LeftPanelMode>(
-    initial.config.theme === 'dark' ? 'quick' : 'weather'
-  );
+  const [leftMode, setLeftMode] = useState<LeftPanelMode>('weather');
   const [recentOpen, setRecentOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [homeTab, setHomeTab] = useState<HomeTab>('stash');
@@ -139,6 +114,10 @@ export default function App() {
         read: false,
       };
       setNotifications((prev) => [entry, ...prev].slice(0, 12));
+      localDb
+        .addNotification(entry)
+        .then((res) => setDbInfo(res.dbInfo))
+        .catch(() => {});
       if (config.notificationsEnabled && !config.quietOn) {
         if (config.notificationSound) {
           playNotificationChime();
@@ -172,22 +151,96 @@ export default function App() {
     root.style.setProperty('--smooth-glass-strength', String(config.glassStrength));
   }, [config.theme, config.accent, config.blurEnabled, config.glassStrength]);
 
-  // Persist to localStorage
+  const refreshWeather = useCallback(
+    async (cityOverride?: string, silent = false) => {
+      const target = (cityOverride ?? config.city).trim();
+      if (!target) return;
+      setWeatherLoading(true);
+      try {
+        const data = await fetchLiveWeatherByCity(target);
+        setLiveWeather(data);
+        localDb.saveWeatherCache(data).catch(() => {});
+        if (!silent) notify(`Météo mise à jour : ${data.city} (${data.currentTemp}°C)`);
+      } catch (err) {
+        if (!silent) {
+          notify(err instanceof Error ? err.message : 'Météo indisponible (mode hors ligne).');
+        }
+      } finally {
+        setWeatherLoading(false);
+      }
+    },
+    [config.city, notify]
+  );
+
+  // Hydrate full application state from real local SQLite 3 database (with one-time legacy migration)
   useEffect(() => {
-    try {
-      const payload: PersistedState = {
-        config,
-        clips,
-        todos,
-        events,
-        notifications,
-        recentApps,
-      };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore quota errors
+    let active = true;
+    (async () => {
+      try {
+        let state = await localDb.loadState();
+
+        // One-time migration from legacy localStorage if present
+        try {
+          const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const legacyParsed = JSON.parse(legacyRaw) as Record<string, unknown>;
+            if (legacyParsed && typeof legacyParsed === 'object' && legacyParsed.config) {
+              state = await localDb.importJson(legacyParsed);
+            }
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+          }
+        } catch {
+          // Ignore legacy read/migration issues
+        }
+
+        if (!active) return;
+        const nextConfig = { ...DEFAULT_SMOOTH_CONFIG, ...state.config };
+        setConfig(nextConfig);
+        setClips(state.clips);
+        setTodos(state.todos);
+        setEvents(state.events);
+        setNotifications(state.notifications);
+        setRecentApps(state.recentApps.length > 0 ? state.recentApps : INITIAL_RECENT_APPS);
+        setCustomWallpapers(state.customWallpapers || []);
+        setDbInfo(state.dbInfo);
+        setLeftMode(nextConfig.theme === 'dark' ? 'quick' : 'weather');
+        setOnboardingOpen(!nextConfig.onboardingCompleted);
+
+        if (state.weatherCache) {
+          setLiveWeather(state.weatherCache);
+        }
+      } catch {
+        if (active) {
+          notify('Base SQLite locale indisponible.');
+        }
+      } finally {
+        if (active) setDbLoaded(true);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [notify]);
+
+  // Persist config changes to SQLite with light debounce (smooth for sliders)
+  useEffect(() => {
+    if (!dbLoaded) return;
+    if (configSaveTimerRef.current) {
+      window.clearTimeout(configSaveTimerRef.current);
     }
-  }, [config, clips, todos, events, notifications, recentApps]);
+    configSaveTimerRef.current = window.setTimeout(() => {
+      localDb
+        .saveConfig(config)
+        .then((res) => setDbInfo(res.dbInfo))
+        .catch(() => {});
+    }, 180);
+    return () => {
+      if (configSaveTimerRef.current) {
+        window.clearTimeout(configSaveTimerRef.current);
+      }
+    };
+  }, [config, dbLoaded]);
 
   // Live clock
   useEffect(() => {
@@ -302,7 +355,12 @@ export default function App() {
           ...item,
           time: item.time === 'à l’instant' ? '1 min' : item.time,
         }));
-        return [{ id, time: 'à l’instant', active: true }, ...rest].slice(0, 6);
+        const next = [{ id, time: 'à l’instant', active: true }, ...rest].slice(0, 6);
+        localDb
+          .saveRecentApps(next)
+          .then((res) => setDbInfo(res.dbInfo))
+          .catch(() => {});
+        return next;
       });
       if (id === 'settings') {
         setSettingsOpen(true);
@@ -342,28 +400,159 @@ export default function App() {
     setSettingsOpen(true);
   }, []);
 
+  const allWallpapers = [...customWallpapers, ...WALLPAPER_PACK];
+
   const handleSelectWallpaper = useCallback(
     (id: string) => {
       updateConfig({ wallpaperId: id });
-      const wp = WALLPAPER_PACK.find((w) => w.id === id);
+      const wp = allWallpapers.find((w) => w.id === id);
       if (wp) notify(`Fond appliqué : ${wp.title}`);
+    },
+    [allWallpapers, updateConfig, notify]
+  );
+
+  const handleCycleWallpaper = useCallback(() => {
+    const idx = allWallpapers.findIndex((w) => w.id === config.wallpaperId);
+    const next = allWallpapers[(idx + 1) % allWallpapers.length];
+    updateConfig({ wallpaperId: next.id });
+    notify(`Fond : ${next.title}`);
+  }, [allWallpapers, config.wallpaperId, updateConfig, notify]);
+
+  const handleRandomWallpaper = useCallback(() => {
+    const candidates = allWallpapers.filter((w) => w.id !== config.wallpaperId);
+    const pick = candidates[Math.floor(Math.random() * candidates.length)] || allWallpapers[0];
+    updateConfig({ wallpaperId: pick.id });
+    notify(`Fond aléatoire : ${pick.title}`);
+  }, [allWallpapers, config.wallpaperId, updateConfig, notify]);
+
+  const handleUploadWallpaper = useCallback(
+    async (file: File) => {
+      try {
+        const { dataUrl, title } = await processCustomWallpaperFile(file);
+        const item: WallpaperItem = {
+          id: `custom-${Date.now()}`,
+          title,
+          category: 'custom',
+          src: dataUrl,
+          isCustom: true,
+        };
+        const res = await localDb.addCustomWallpaper(item);
+        setDbInfo(res.dbInfo);
+        setCustomWallpapers((prev) => [item, ...prev].slice(0, 20));
+        updateConfig({ wallpaperId: item.id });
+        notify(`Fond enregistré dans SQLite : ${title}`);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Erreur lors de l’import.');
+      }
     },
     [updateConfig, notify]
   );
 
-  const handleCycleWallpaper = useCallback(() => {
-    const idx = WALLPAPER_PACK.findIndex((w) => w.id === config.wallpaperId);
-    const next = WALLPAPER_PACK[(idx + 1) % WALLPAPER_PACK.length];
-    updateConfig({ wallpaperId: next.id });
-    notify(`Fond : ${next.title}`);
-  }, [config.wallpaperId, updateConfig, notify]);
+  const handleDeleteCustomWallpaper = useCallback(
+    (id: string) => {
+      setCustomWallpapers((prev) => prev.filter((w) => w.id !== id));
+      localDb
+        .deleteCustomWallpaper(id)
+        .then((res) => setDbInfo(res.dbInfo))
+        .catch(() => {});
+      if (config.wallpaperId === id) {
+        updateConfig({ wallpaperId: DEFAULT_SMOOTH_CONFIG.wallpaperId });
+      }
+      notify('Fond personnel supprimé.');
+    },
+    [config.wallpaperId, updateConfig, notify]
+  );
 
-  const handleRandomWallpaper = useCallback(() => {
-    const candidates = WALLPAPER_PACK.filter((w) => w.id !== config.wallpaperId);
-    const pick = candidates[Math.floor(Math.random() * candidates.length)] || WALLPAPER_PACK[0];
-    updateConfig({ wallpaperId: pick.id });
-    notify(`Fond aléatoire : ${pick.title}`);
-  }, [config.wallpaperId, updateConfig, notify]);
+  const handleLocateWeather = useCallback(() => {
+    if (!navigator.geolocation) {
+      notify('Géolocalisation non disponible sur ce navigateur.');
+      return;
+    }
+    setWeatherLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const data = await fetchLiveWeatherByCoords(
+            pos.coords.latitude,
+            pos.coords.longitude,
+            'Position actuelle'
+          );
+          setLiveWeather(data);
+          localDb.saveWeatherCache(data).catch(() => {});
+          updateConfig({ city: 'Position actuelle' });
+          notify(`Météo locale : ${data.currentTemp}°C`);
+        } catch {
+          notify('Impossible de charger la météo locale.');
+        } finally {
+          setWeatherLoading(false);
+        }
+      },
+      () => {
+        setWeatherLoading(false);
+        notify('Autorisation de position refusée.');
+      },
+      { timeout: 8000 }
+    );
+  }, [updateConfig, notify]);
+
+  const handleExportSqlite = useCallback(async () => {
+    try {
+      await localDb.downloadFile(
+        '/api/db/export-sqlite',
+        `homguy-${new Date().toISOString().slice(0, 10)}.db`
+      );
+      notify('Base SQLite (.db) exportée !');
+    } catch {
+      notify('Impossible d’exporter la base SQLite.');
+    }
+  }, [notify]);
+
+  const handleExportBackup = useCallback(async () => {
+    try {
+      await localDb.downloadFile(
+        '/api/db/export-json',
+        `homguy-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`
+      );
+      notify('Sauvegarde JSON exportée !');
+    } catch {
+      notify('Impossible d’exporter la sauvegarde.');
+    }
+  }, [notify]);
+
+  const handleRefreshDbInfo = useCallback(async () => {
+    try {
+      const info = await localDb.getInfo();
+      setDbInfo(info);
+      notify('Infos SQLite actualisées.');
+    } catch {
+      notify('Impossible de lire les infos SQLite.');
+    }
+  }, [notify]);
+
+  const handleImportBackup = useCallback(
+    async (file: File) => {
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text) as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object' || !parsed.config) {
+          throw new Error('Fichier de sauvegarde invalide.');
+        }
+        const restored = await localDb.importJson(parsed);
+        setConfig({ ...DEFAULT_SMOOTH_CONFIG, ...restored.config });
+        setClips(restored.clips);
+        setTodos(restored.todos);
+        setEvents(restored.events);
+        setNotifications(restored.notifications);
+        setRecentApps(restored.recentApps.length > 0 ? restored.recentApps : INITIAL_RECENT_APPS);
+        setCustomWallpapers(restored.customWallpapers || []);
+        setDbInfo(restored.dbInfo);
+        notify('Base SQLite restaurée !');
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Échec de la restauration.');
+      }
+    },
+    [notify]
+  );
 
   const handleApplyWallpaperPreset = useCallback(
     (presetId: WallpaperPresetId) => {
@@ -387,6 +576,10 @@ export default function App() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
       );
+      localDb
+        .markNotificationRead(item.id)
+        .then((res) => setDbInfo(res.dbInfo))
+        .catch(() => {});
       setIncomingQueue((prev) => prev.filter((n) => n.id !== item.id));
       if (item.category === 'system') {
         openSettingsPage('wallpapers');
@@ -403,7 +596,7 @@ export default function App() {
   );
 
   const activeWallpaper =
-    WALLPAPER_PACK.find((w) => w.id === config.wallpaperId) || WALLPAPER_PACK[0];
+    allWallpapers.find((w) => w.id === config.wallpaperId) || allWallpapers[0];
   const isCustomWallpaper = activeWallpaper.id !== 'auto';
   const activeWallpaperThumb = isCustomWallpaper
     ? activeWallpaper.src
@@ -504,6 +697,7 @@ export default function App() {
         settingsOpen={settingsOpen}
         isPlaying={isPlaying}
         timerSeconds={timerSeconds}
+        liveTempC={liveWeather?.currentTemp ?? null}
         onToggleHome={() => {
           setStartOpen(false);
           setHomeOpen((v) => !v);
@@ -561,45 +755,104 @@ export default function App() {
               onStartTimer={handleStartTimer}
               onToggleTimerRun={() => setTimerRunning((r) => !r)}
               onCopyClip={(item) => copyText(item.value, `Copié : ${item.title}`)}
-              onTogglePinClip={(id) =>
-                setClips((prev) => prev.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)))
-              }
-              onDeleteClip={(id) => setClips((prev) => prev.filter((c) => c.id !== id))}
-              onToggleTodo={(id) =>
-                setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)))
-              }
-              onAddTodo={(text) => {
-                setTodos((prev) => [...prev, { id: `td-${Date.now()}`, text, done: false }]);
-                notify('Tâche ajoutée.');
+              onTogglePinClip={(id) => {
+                setClips((prev) => prev.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)));
+                localDb
+                  .togglePinClip(id)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
               }}
-              onDeleteTodo={(id) => setTodos((prev) => prev.filter((t) => t.id !== id))}
-              onDismissNotification={(id) =>
-                setNotifications((prev) => prev.filter((n) => n.id !== id))
-              }
-              onMarkNotificationRead={(id) =>
+              onDeleteClip={(id) => {
+                setClips((prev) => prev.filter((c) => c.id !== id));
+                localDb
+                  .deleteClip(id)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
+              }}
+              onToggleTodo={(id) => {
+                setTodos((prev) => {
+                  const target = prev.find((t) => t.id === id);
+                  const nextDone = target ? !target.done : true;
+                  localDb
+                    .toggleTodo(id, nextDone)
+                    .then((res) => setDbInfo(res.dbInfo))
+                    .catch(() => {});
+                  return prev.map((t) => (t.id === id ? { ...t, done: nextDone } : t));
+                });
+              }}
+              onAddTodo={(text) => {
+                const entry: SmoothTodo = { id: `td-${Date.now()}`, text, done: false };
+                setTodos((prev) => [...prev, entry]);
+                localDb
+                  .addTodo(entry)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
+                notify('Tâche enregistrée dans SQLite.');
+              }}
+              onDeleteTodo={(id) => {
+                setTodos((prev) => prev.filter((t) => t.id !== id));
+                localDb
+                  .deleteTodo(id)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
+              }}
+              onDismissNotification={(id) => {
+                setNotifications((prev) => prev.filter((n) => n.id !== id));
+                localDb
+                  .deleteNotification(id)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
+              }}
+              onMarkNotificationRead={(id) => {
                 setNotifications((prev) =>
                   prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-                )
-              }
+                );
+                localDb
+                  .markNotificationRead(id)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
+              }}
               onMarkAllRead={() => {
                 setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+                localDb
+                  .markAllNotificationsRead()
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
                 notify('Toutes les alertes sont marquées lues.');
               }}
               onClearNotifications={() => {
                 setNotifications([]);
+                localDb
+                  .clearNotifications()
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
                 notify('Centre de notifications vidé.');
               }}
               onNotificationAction={handleNotificationAction}
               onTestNotification={handleSendTestNotification}
-              onAddEvent={(dayOffset, time, title) => {
-                setEvents((prev) => [
-                  ...prev,
-                  { id: `ev-${Date.now()}`, dayOffset, time, title },
-                ]);
+              onAddEvent={(dayOffset, time, title, dateKey) => {
+                const entry: SmoothAgendaEvent = {
+                  id: `ev-${Date.now()}`,
+                  dayOffset,
+                  dateKey,
+                  time,
+                  title,
+                };
+                setEvents((prev) => [...prev, entry]);
+                localDb
+                  .addEvent(entry)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
                 notify(`Ajouté : ${time} ${title}`);
               }}
-              onDeleteEvent={(id) => setEvents((prev) => prev.filter((e) => e.id !== id))}
-              onOpenSettings={() => setSettingsOpen(true)}
+              onDeleteEvent={(id) => {
+                setEvents((prev) => prev.filter((e) => e.id !== id));
+                localDb
+                  .deleteEvent(id)
+                  .then((res) => setDbInfo(res.dbInfo))
+                  .catch(() => {});
+              }}
+              onOpenSettings={() => openSettingsPage('look')}
               onOpenClipboard={() => setClipboardOpen(true)}
             />
           )}
@@ -610,6 +863,10 @@ export default function App() {
               {leftMode === 'weather' ? (
                 <WeatherPanel
                   config={config}
+                  liveWeather={liveWeather}
+                  weatherLoading={weatherLoading}
+                  onRefreshWeather={() => refreshWeather(config.city)}
+                  onLocateWeather={handleLocateWeather}
                   onSwitchToQuick={() => setLeftMode('quick')}
                 />
               ) : (
@@ -683,11 +940,19 @@ export default function App() {
           setClipboardOpen(false);
         }}
         onCopy={(item) => copyText(item.value, `Copié : ${item.title}`)}
-        onTogglePin={(id) =>
-          setClips((prev) => prev.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)))
-        }
+        onTogglePin={(id) => {
+          setClips((prev) => prev.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)));
+          localDb
+            .togglePinClip(id)
+            .then((res) => setDbInfo(res.dbInfo))
+            .catch(() => {});
+        }}
         onDelete={(id) => {
           setClips((prev) => prev.filter((c) => c.id !== id));
+          localDb
+            .deleteClip(id)
+            .then((res) => setDbInfo(res.dbInfo))
+            .catch(() => {});
           notify('Élément supprimé.');
         }}
       />
@@ -697,20 +962,57 @@ export default function App() {
         open={settingsOpen}
         initialPage={settingsInitialPage}
         config={config}
+        allWallpapers={allWallpapers}
+        weatherLoading={weatherLoading}
+        dbInfo={dbInfo}
         onUpdate={updateConfig}
         onSelectWallpaper={handleSelectWallpaper}
         onCycleWallpaper={handleCycleWallpaper}
         onRandomWallpaper={handleRandomWallpaper}
+        onUploadWallpaper={handleUploadWallpaper}
+        onDeleteCustomWallpaper={handleDeleteCustomWallpaper}
         onApplyWallpaperPreset={handleApplyWallpaperPreset}
+        onRefreshWeather={(city) => refreshWeather(city)}
+        onLocateWeather={handleLocateWeather}
         onTestNotification={handleSendTestNotification}
-        onReset={() => {
-          setConfig(DEFAULT_SMOOTH_CONFIG);
+        onReplayOnboarding={() => {
+          setSettingsOpen(false);
+          setOnboardingOpen(true);
+        }}
+        onExportSqlite={handleExportSqlite}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
+        onRefreshDbInfo={handleRefreshDbInfo}
+        onReset={async () => {
+          try {
+            const restored = await localDb.reset();
+            setConfig({ ...DEFAULT_SMOOTH_CONFIG, ...restored.config });
+            setCustomWallpapers([]);
+            setDbInfo(restored.dbInfo);
+          } catch {
+            setConfig({ ...DEFAULT_SMOOTH_CONFIG, onboardingCompleted: true });
+            setCustomWallpapers([]);
+          }
           setLeftMode('weather');
           setHomeOpen(true);
           setLeftOpen(true);
           notify('Paramètres HomGuy réinitialisés.');
         }}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      {/* First-Launch Onboarding Wizard */}
+      <OnboardingModal
+        open={onboardingOpen}
+        config={config}
+        wallpapers={allWallpapers}
+        onUpdate={updateConfig}
+        onRefreshWeather={(city) => refreshWeather(city)}
+        onLocateWeather={handleLocateWeather}
+        onComplete={() => {
+          setOnboardingOpen(false);
+          notify('Bienvenue sur HomGuy !');
+        }}
       />
 
       {/* Redesigned Incoming Notifications */}

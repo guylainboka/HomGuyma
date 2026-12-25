@@ -21,6 +21,7 @@ export const SMOOTH_ASSETS = {
 
 export const DEFAULT_SMOOTH_CONFIG: SmoothConfig = {
   userName: 'Ada',
+  onboardingCompleted: false,
   theme: 'light',
   accent: 'violet',
   wallpaperId: 'windows-10-remix',
@@ -296,6 +297,7 @@ export const CPU_SPARKLINE = [38, 42, 35, 48, 39, 44, 52, 40, 36, 45, 41, 46, 39
 
 export const WALLPAPER_CATEGORIES: Array<{ id: WallpaperCategory; label: string }> = [
   { id: 'all', label: 'Tout' },
+  { id: 'custom', label: 'Mes fonds' },
   { id: 'default', label: 'Par défaut' },
   { id: 'movies', label: 'Films & Séries' },
   { id: 'gaming', label: 'Gaming' },

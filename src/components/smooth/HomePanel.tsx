@@ -71,21 +71,20 @@ interface HomePanelProps {
   onClearNotifications: () => void;
   onNotificationAction: (item: SmoothNotification) => void;
   onTestNotification: () => void;
-  onAddEvent: (dayOffset: number, time: string, title: string) => void;
+  onAddEvent: (dayOffset: number, time: string, title: string, dateKey?: string) => void;
   onDeleteEvent: (id: string) => void;
   onOpenSettings: () => void;
   onOpenClipboard: () => void;
 }
 
-const WEEK_DAYS = [
-  { offset: -3, dow: 'Lun', num: 11, dots: 0 },
-  { offset: -2, dow: 'Mar', num: 12, dots: 0 },
-  { offset: -1, dow: 'Mer', num: 13, dots: 0 },
-  { offset: 0, dow: 'Jeu', num: 14, dots: 3 },
-  { offset: 1, dow: 'Ven', num: 15, dots: 0 },
-  { offset: 2, dow: 'Sam', num: 16, dots: 1 },
-  { offset: 3, dow: 'Dim', num: 17, dots: 0 },
-];
+function toDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+const DOW_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
 export const HomePanel: React.FC<HomePanelProps> = ({
   config,
@@ -124,9 +123,38 @@ export const HomePanel: React.FC<HomePanelProps> = ({
   onOpenSettings,
   onOpenClipboard,
 }) => {
-  const [selectedDay, setSelectedDay] = useState(0);
+  const [selectedDayOffset, setSelectedDayOffset] = useState(0);
   const [quickInput, setQuickInput] = useState('');
   const [todoInput, setTodoInput] = useState('');
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const selectedDate = new Date(today);
+  selectedDate.setDate(today.getDate() + selectedDayOffset);
+  const selectedDateKey = toDateKey(selectedDate);
+
+  // Build 7 real days centered around the week containing selectedDate
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const offset = selectedDayOffset - 3 + i;
+    const dt = new Date(today);
+    dt.setDate(today.getDate() + offset);
+    const dateKey = toDateKey(dt);
+    return {
+      offset,
+      dateKey,
+      dow: DOW_LABELS[dt.getDay()],
+      num: dt.getDate(),
+      isToday: offset === 0,
+    };
+  });
+
+  const rawMonthLabel = selectedDate.toLocaleDateString('fr-FR', {
+    month: 'long',
+    year: 'numeric',
+  });
+  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
+
+  const eventMatchesDay = (ev: SmoothAgendaEvent, dateKey: string, offset: number) =>
+    ev.dateKey ? ev.dateKey === dateKey : ev.dayOffset === offset;
 
   const track = SMOOTH_TRACKS[trackIndex] || SMOOTH_TRACKS[0];
   const pct = track.durationSec > 0 ? Math.min(100, (elapsedSec / track.durationSec) * 100) : 0;
@@ -143,7 +171,7 @@ export const HomePanel: React.FC<HomePanelProps> = ({
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
 
   const stashPreview = clips.filter((c) => c.kind !== 'picture').slice(0, 4);
-  const dayEvents = events.filter((e) => e.dayOffset === selectedDay);
+  const dayEvents = events.filter((e) => eventMatchesDay(e, selectedDateKey, selectedDayOffset));
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,7 +181,7 @@ export const HomePanel: React.FC<HomePanelProps> = ({
     const match = raw.match(/(\d{1,2}[:h]\d{2})/);
     const time = match ? match[1].replace('h', ':') : '13:00';
     const title = match ? raw.replace(match[0], '').trim() : raw;
-    onAddEvent(selectedDay, time, title || raw);
+    onAddEvent(selectedDayOffset, time, title || raw, selectedDateKey);
     setQuickInput('');
   };
 
@@ -618,12 +646,22 @@ export const HomePanel: React.FC<HomePanelProps> = ({
       {config.showCalendar && (
         <div className="flex flex-col gap-2.5 pt-1 border-t smooth-divider">
           <div className="flex items-center justify-between px-0.5 pt-1">
-            <span className="text-[13px] font-semibold smooth-text">Mai 2026</span>
+            <button
+              type="button"
+              onClick={() => setSelectedDayOffset(0)}
+              className="text-[13px] font-semibold smooth-text hover:opacity-80 transition-opacity cursor-pointer"
+              title="Revenir à aujourd’hui"
+            >
+              {monthLabel}
+              {selectedDayOffset !== 0 && (
+                <span className="ml-2 text-[10.5px] font-medium smooth-dim">· Aujourd’hui</span>
+              )}
+            </button>
             <div className="flex items-center gap-1 smooth-dim">
               <button
                 type="button"
                 aria-label="Jour précédent"
-                onClick={() => setSelectedDay((d) => Math.max(-3, d - 1))}
+                onClick={() => setSelectedDayOffset((d) => d - 1)}
                 className="p-1 rounded-md hover:bg-[var(--smooth-card)] cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
@@ -631,7 +669,7 @@ export const HomePanel: React.FC<HomePanelProps> = ({
               <button
                 type="button"
                 aria-label="Jour suivant"
-                onClick={() => setSelectedDay((d) => Math.min(3, d + 1))}
+                onClick={() => setSelectedDayOffset((d) => d + 1)}
                 className="p-1 rounded-md hover:bg-[var(--smooth-card)] cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -640,22 +678,28 @@ export const HomePanel: React.FC<HomePanelProps> = ({
           </div>
 
           <div className="grid grid-cols-7 gap-1 text-center">
-            {WEEK_DAYS.map((d) => {
-              const active = d.offset === selectedDay;
-              const eventCount = events.filter((e) => e.dayOffset === d.offset).length;
+            {weekDays.map((d) => {
+              const active = d.offset === selectedDayOffset;
+              const eventCount = events.filter((e) =>
+                eventMatchesDay(e, d.dateKey, d.offset)
+              ).length;
               return (
                 <button
-                  key={d.num}
+                  key={d.dateKey}
                   type="button"
-                  onClick={() => setSelectedDay(d.offset)}
+                  onClick={() => setSelectedDayOffset(d.offset)}
                   className="flex flex-col items-center gap-1 cursor-pointer"
                 >
-                  <span className="text-[10.5px] smooth-dim">{d.dow}</span>
+                  <span className={`text-[10.5px] ${d.isToday ? 'font-semibold smooth-text' : 'smooth-dim'}`}>
+                    {d.dow}
+                  </span>
                   <span
                     className={`w-8 h-8 rounded-[10px] flex flex-col items-center justify-center text-[12px] font-semibold tabular-nums transition-all ${
                       active
                         ? 'shadow-sm'
-                        : 'smooth-text hover:bg-[var(--smooth-card)]'
+                        : d.isToday
+                          ? 'smooth-text ring-1 ring-[var(--smooth-accent)]/50'
+                          : 'smooth-text hover:bg-[var(--smooth-card)]'
                     }`}
                     style={
                       active
