@@ -9,11 +9,13 @@ import {
   ChevronRight,
   Gauge,
   Headphones,
+  Image as ImageIcon,
   Lock,
   Moon,
   Pipette,
   Power,
   Settings,
+  SkipForward,
   Sun,
   Target,
   Volume2,
@@ -23,16 +25,26 @@ import { SmoothConfig } from '../../types/smooth';
 
 interface QuickSettingsPanelProps {
   config: SmoothConfig;
+  wallpaperTitle: string;
+  wallpaperThumb: string;
+  wallpaperObjectPosition?: string;
   onUpdate: (patch: Partial<SmoothConfig>) => void;
   onOpenSettings: () => void;
+  onOpenWallpapers: () => void;
+  onCycleWallpaper: () => void;
   onSwitchToWeather: () => void;
   onNotify: (text: string) => void;
 }
 
 export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
   config,
+  wallpaperTitle,
+  wallpaperThumb,
+  wallpaperObjectPosition,
   onUpdate,
   onOpenSettings,
+  onOpenWallpapers,
+  onCycleWallpaper,
   onSwitchToWeather,
   onNotify,
 }) => {
@@ -268,6 +280,42 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
         >
           <Accessibility className="w-4 h-4" />
           <span className="truncate max-w-full">Accès</span>
+        </button>
+      </div>
+
+      {/* Quick Wallpaper Pack Switcher */}
+      <div className="smooth-card rounded-[16px] p-2 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onOpenWallpapers}
+          className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[10px] pr-1 hover:opacity-90 transition-opacity cursor-pointer"
+          title="Ouvrir la galerie des fonds d’écran"
+        >
+          <div className="w-11 h-8 rounded-[8px] overflow-hidden shrink-0 border border-[var(--smooth-line)]">
+            <img
+              src={wallpaperThumb}
+              alt={wallpaperTitle}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+              style={{ objectPosition: wallpaperObjectPosition || 'center' }}
+            />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold smooth-text flex items-center gap-1 leading-tight">
+              <ImageIcon className="w-3 h-3 shrink-0" style={{ color: 'var(--smooth-accent)' }} />
+              <span>Fond d’écran</span>
+            </div>
+            <div className="text-[10.5px] smooth-dim truncate">{wallpaperTitle}</div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={onCycleWallpaper}
+          aria-label="Fond d’écran suivant"
+          title="Fond suivant"
+          className="w-8 h-8 rounded-[10px] smooth-track hover:bg-[var(--smooth-accent)] hover:text-[var(--smooth-on-accent)] flex items-center justify-center shrink-0 transition-colors cursor-pointer smooth-text"
+        >
+          <SkipForward className="w-3.5 h-3.5" />
         </button>
       </div>
 

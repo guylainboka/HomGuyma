@@ -15,12 +15,38 @@ export type ClipKind = 'code' | 'text' | 'link' | 'file' | 'color' | 'picture';
 export type SettingsPage =
   | 'general'
   | 'look'
+  | 'wallpapers'
   | 'bar'
   | 'home'
   | 'search'
   | 'alerts'
   | 'privacy'
   | 'about';
+
+export type WallpaperCategory =
+  | 'all'
+  | 'default'
+  | 'movies'
+  | 'gaming'
+  | 'cars'
+  | 'anime'
+  | 'tech';
+
+export type WallpaperPresetId = 'natural' | 'crisp' | 'cinema' | 'frosted' | 'depth';
+
+export interface WallpaperItem {
+  id: string;
+  title: string;
+  category: Exclude<WallpaperCategory, 'all'>;
+  src: string;
+  objectPosition?: string;
+  recommendedTheme?: SmoothTheme;
+  remastered?: boolean;
+}
+
+export type NotificationCategory = 'system' | 'message' | 'media' | 'app' | 'alert';
+
+export type NotificationPosition = 'top-right' | 'top-center' | 'bottom-right';
 
 export type SmoothAppId =
   | 'explorer'
@@ -73,12 +99,32 @@ export interface SmoothNotification {
   body: string;
   time: string;
   read: boolean;
+  category: NotificationCategory;
+  accent?: SmoothAccent;
+  actionLabel?: string;
+}
+
+export interface IncomingNotification extends SmoothNotification {
+  durationSec: number; // 0 = persistent
+  createdAt: number;
 }
 
 export interface SmoothConfig {
   userName: string;
   theme: SmoothTheme;
   accent: SmoothAccent;
+  wallpaperId: string;
+  wallpaperBlur: number; // 0 - 24 px Gaussian blur
+  wallpaperContrast: number; // 85 - 130 %
+  wallpaperSaturate: number; // 70 - 145 %
+  wallpaperVignette: number; // 0 - 65 %
+  wallpaperDim: number; // 0 - 45 %
+  wallpaperPreset: WallpaperPresetId;
+  notificationsEnabled: boolean;
+  notificationSound: boolean;
+  notificationPosition: NotificationPosition;
+  notificationDuration: 3 | 5 | 8 | 0;
+  notificationHidePreview: boolean;
   glassStrength: number; // 0.35 - 0.92
   blurEnabled: boolean;
   barPosition: BarPosition;

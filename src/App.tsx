@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   HomeTab,
+  IncomingNotification,
   LeftPanelMode,
+  SettingsPage,
   SmoothAgendaEvent,
   SmoothAppId,
   SmoothConfig,
@@ -9,6 +11,7 @@ import {
   SmoothTodo,
   StashClipItem,
   ToastItem,
+  WallpaperPresetId,
 } from './types/smooth';
 import {
   DEFAULT_SMOOTH_CONFIG,
@@ -16,20 +19,34 @@ import {
   INITIAL_EVENTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_TODOS,
+  SAMPLE_INCOMING_NOTIFICATIONS,
   SMOOTH_APPS,
   SMOOTH_ASSETS,
   SMOOTH_TRACKS,
+  WALLPAPER_PACK,
+  WALLPAPER_PRESETS,
 } from './data/smoothData';
 import { MacTopBar } from './components/smooth/MacTopBar';
 import { WindowsStartBar } from './components/smooth/WindowsStartBar';
+import { RecentAppEntry, RecentAppsDrawer } from './components/smooth/RecentAppsDrawer';
 import { WeatherPanel } from './components/smooth/WeatherPanel';
 import { QuickSettingsPanel } from './components/smooth/QuickSettingsPanel';
 import { HomePanel } from './components/smooth/HomePanel';
 import { StartPanel } from './components/smooth/StartPanel';
 import { ClipboardModal } from './components/smooth/ClipboardModal';
 import { SettingsModal } from './components/smooth/SettingsModal';
+import { IncomingNotifications } from './components/smooth/IncomingNotifications';
+import { playNotificationChime } from './utils/sound';
 
-const STORAGE_KEY = 'smooth_shell_state_v1';
+const STORAGE_KEY = 'homguy_shell_state_v1';
+
+const INITIAL_RECENT_APPS: RecentAppEntry[] = [
+  { id: 'explorer', time: 'à l’instant', active: true },
+  { id: 'edge', time: '2 min', active: true },
+  { id: 'terminal', time: '5 min' },
+  { id: 'notepad', time: '14 min' },
+  { id: 'paint', time: '28 min' },
+];
 
 interface PersistedState {
   config: SmoothConfig;
@@ -37,6 +54,7 @@ interface PersistedState {
   todos: SmoothTodo[];
   events: SmoothAgendaEvent[];
   notifications: SmoothNotification[];
+  recentApps: RecentAppEntry[];
 }
 
 function loadState(): PersistedState {
@@ -50,6 +68,10 @@ function loadState(): PersistedState {
         todos: Array.isArray(parsed.todos) ? parsed.todos : INITIAL_TODOS,
         events: Array.isArray(parsed.events) ? parsed.events : INITIAL_EVENTS,
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : INITIAL_NOTIFICATIONS,
+        recentApps:
+          Array.isArray(parsed.recentApps) && parsed.recentApps.length > 0
+            ? parsed.recentApps
+            : INITIAL_RECENT_APPS,
       };
     }
   } catch {
@@ -61,6 +83,7 @@ function loadState(): PersistedState {
     todos: INITIAL_TODOS,
     events: INITIAL_EVENTS,
     notifications: INITIAL_NOTIFICATIONS,
+    recentApps: INITIAL_RECENT_APPS,
   };
 }
 
@@ -71,20 +94,23 @@ export default function App() {
   const [todos, setTodos] = useState<SmoothTodo[]>(initial.todos);
   const [events, setEvents] = useState<SmoothAgendaEvent[]>(initial.events);
   const [notifications, setNotifications] = useState<SmoothNotification[]>(initial.notifications);
+  const [recentApps, setRecentApps] = useState<RecentAppEntry[]>(initial.recentApps);
 
-  // Panel visibility state: Home & Weather/Quick visible smoothly under macOS top bar;
-  // Windows Start menu pops cleanly upward from the bottom button on click!
   const [homeOpen, setHomeOpen] = useState(true);
   const [leftOpen, setLeftOpen] = useState(true);
   const [leftMode, setLeftMode] = useState<LeftPanelMode>(
     initial.config.theme === 'dark' ? 'quick' : 'weather'
   );
+  const [recentOpen, setRecentOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [homeTab, setHomeTab] = useState<HomeTab>('stash');
   const [clipboardOpen, setClipboardOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsInitialPage, setSettingsInitialPage] = useState<SettingsPage>('look');
   const [now, setNow] = useState(() => new Date());
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [incomingQueue, setIncomingQueue] = useState<IncomingNotification[]>([]);
+  const [sampleNotifIdx, setSampleNotifIdx] = useState(0);
 
   // Media player state
   const [trackIndex, setTrackIndex] = useState(0);
@@ -103,6 +129,40 @@ export default function App() {
     }, 2600);
   }, []);
 
+  const pushIncomingNotification = useCallback(
+    (payload: Omit<SmoothNotification, 'id' | 'time' | 'read'>) => {
+      const id = `nt-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      const entry: SmoothNotification = {
+        ...payload,
+        id,
+        time: 'à l’instant',
+        read: false,
+      };
+      setNotifications((prev) => [entry, ...prev].slice(0, 12));
+      if (config.notificationsEnabled && !config.quietOn) {
+        if (config.notificationSound) {
+          playNotificationChime();
+        }
+        setIncomingQueue((prev) => [
+          ...prev.slice(-2),
+          { ...entry, durationSec: config.notificationDuration, createdAt: Date.now() },
+        ]);
+      }
+    },
+    [
+      config.notificationsEnabled,
+      config.quietOn,
+      config.notificationSound,
+      config.notificationDuration,
+    ]
+  );
+
+  const handleSendTestNotification = useCallback(() => {
+    const sample = SAMPLE_INCOMING_NOTIFICATIONS[sampleNotifIdx % SAMPLE_INCOMING_NOTIFICATIONS.length];
+    setSampleNotifIdx((i) => i + 1);
+    pushIncomingNotification(sample);
+  }, [sampleNotifIdx, pushIncomingNotification]);
+
   // Sync theme, accent, blur & glass opacity onto <html>
   useEffect(() => {
     const root = document.documentElement;
@@ -115,12 +175,19 @@ export default function App() {
   // Persist to localStorage
   useEffect(() => {
     try {
-      const payload: PersistedState = { config, clips, todos, events, notifications };
+      const payload: PersistedState = {
+        config,
+        clips,
+        todos,
+        events,
+        notifications,
+        recentApps,
+      };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore quota errors
     }
-  }, [config, clips, todos, events, notifications]);
+  }, [config, clips, todos, events, notifications, recentApps]);
 
   // Live clock
   useEffect(() => {
@@ -160,7 +227,7 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [timerRunning, timerSeconds, notify]);
 
-  // Global keyboard shortcuts & tactile radial click-light ripple on buttons
+  // Global keyboard shortcuts & tactile radial click-light ripple
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -170,6 +237,7 @@ export default function App() {
         setStartOpen(false);
         setSettingsOpen(false);
         setClipboardOpen(false);
+        setRecentOpen(false);
       }
     };
 
@@ -227,13 +295,20 @@ export default function App() {
 
   const handleLaunchApp = useCallback(
     (id: SmoothAppId) => {
+      setStartOpen(false);
+      // Push launched app to top of recent apps list
+      setRecentApps((prev) => {
+        const rest = prev.filter((item) => item.id !== id).map((item) => ({
+          ...item,
+          time: item.time === 'à l’instant' ? '1 min' : item.time,
+        }));
+        return [{ id, time: 'à l’instant', active: true }, ...rest].slice(0, 6);
+      });
       if (id === 'settings') {
-        setStartOpen(false);
         setSettingsOpen(true);
         return;
       }
       const app = SMOOTH_APPS.find((a) => a.id === id);
-      setStartOpen(false);
       notify(`Ouverture de ${app?.name || id}`);
     },
     [notify]
@@ -261,6 +336,84 @@ export default function App() {
     [leftOpen, leftMode]
   );
 
+  const openSettingsPage = useCallback((page: SettingsPage) => {
+    setStartOpen(false);
+    setSettingsInitialPage(page);
+    setSettingsOpen(true);
+  }, []);
+
+  const handleSelectWallpaper = useCallback(
+    (id: string) => {
+      updateConfig({ wallpaperId: id });
+      const wp = WALLPAPER_PACK.find((w) => w.id === id);
+      if (wp) notify(`Fond appliqué : ${wp.title}`);
+    },
+    [updateConfig, notify]
+  );
+
+  const handleCycleWallpaper = useCallback(() => {
+    const idx = WALLPAPER_PACK.findIndex((w) => w.id === config.wallpaperId);
+    const next = WALLPAPER_PACK[(idx + 1) % WALLPAPER_PACK.length];
+    updateConfig({ wallpaperId: next.id });
+    notify(`Fond : ${next.title}`);
+  }, [config.wallpaperId, updateConfig, notify]);
+
+  const handleRandomWallpaper = useCallback(() => {
+    const candidates = WALLPAPER_PACK.filter((w) => w.id !== config.wallpaperId);
+    const pick = candidates[Math.floor(Math.random() * candidates.length)] || WALLPAPER_PACK[0];
+    updateConfig({ wallpaperId: pick.id });
+    notify(`Fond aléatoire : ${pick.title}`);
+  }, [config.wallpaperId, updateConfig, notify]);
+
+  const handleApplyWallpaperPreset = useCallback(
+    (presetId: WallpaperPresetId) => {
+      const preset = WALLPAPER_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+      updateConfig({
+        wallpaperPreset: preset.id,
+        wallpaperBlur: preset.wallpaperBlur,
+        wallpaperContrast: preset.wallpaperContrast,
+        wallpaperSaturate: preset.wallpaperSaturate,
+        wallpaperVignette: preset.wallpaperVignette,
+        wallpaperDim: preset.wallpaperDim,
+      });
+      notify(`Rendu : ${preset.label}`);
+    },
+    [updateConfig, notify]
+  );
+
+  const handleNotificationAction = useCallback(
+    (item: SmoothNotification) => {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
+      );
+      setIncomingQueue((prev) => prev.filter((n) => n.id !== item.id));
+      if (item.category === 'system') {
+        openSettingsPage('wallpapers');
+      } else if (item.category === 'media') {
+        setHomeOpen(true);
+        setIsPlaying(true);
+      } else if (item.category === 'app') {
+        setHomeOpen(true);
+      } else {
+        notify(`${item.actionLabel || 'Action'} · ${item.title}`);
+      }
+    },
+    [openSettingsPage, notify]
+  );
+
+  const activeWallpaper =
+    WALLPAPER_PACK.find((w) => w.id === config.wallpaperId) || WALLPAPER_PACK[0];
+  const isCustomWallpaper = activeWallpaper.id !== 'auto';
+  const activeWallpaperThumb = isCustomWallpaper
+    ? activeWallpaper.src
+    : config.theme === 'dark'
+      ? SMOOTH_ASSETS.wallpaperDark
+      : SMOOTH_ASSETS.wallpaperLight;
+
+  const wallpaperScale = 1 + Math.max(0, config.wallpaperBlur) * 0.0045;
+  const wallpaperFilterStyle = `blur(${config.wallpaperBlur}px) contrast(${config.wallpaperContrast}%) saturate(${config.wallpaperSaturate}%)`;
+
   const brightnessFilter = Math.max(0.55, Math.min(1.06, 0.52 + (config.brightness / 100) * 0.54));
 
   return (
@@ -268,24 +421,67 @@ export default function App() {
       className="relative min-h-screen w-full flex flex-col overflow-x-hidden transition-[filter] duration-200"
       style={{ filter: `brightness(${brightnessFilter})` }}
     >
-      {/* Dynamic Smooth Mesh Wallpapers (crossfade between light & dark) */}
+      {/* Dynamic HomGuy Wallpapers with Gaussian Blur & Pro Color Grading */}
       <div className="fixed inset-0 -z-20 overflow-hidden bg-[#eceaf8] dark:bg-[#100e1c]">
-        <img
-          src={SMOOTH_ASSETS.wallpaperLight}
-          alt=""
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
-            config.theme === 'dark' ? 'opacity-0' : 'opacity-100'
-          }`}
-        />
-        <img
-          src={SMOOTH_ASSETS.wallpaperDark}
-          alt=""
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
-            config.theme === 'dark' ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
+        <div
+          className="absolute inset-0 transition-[filter,transform] duration-300 ease-out transform-gpu"
+          style={{
+            filter: wallpaperFilterStyle,
+            transform: `scale(${wallpaperScale})`,
+          }}
+        >
+          <img
+            src={SMOOTH_ASSETS.wallpaperLight}
+            alt=""
+            referrerPolicy="no-referrer"
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+              !isCustomWallpaper && config.theme !== 'dark' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <img
+            src={SMOOTH_ASSETS.wallpaperDark}
+            alt=""
+            referrerPolicy="no-referrer"
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+              !isCustomWallpaper && config.theme === 'dark' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          {isCustomWallpaper && (
+            <img
+              key={activeWallpaper.id}
+              src={activeWallpaper.src}
+              alt={activeWallpaper.title}
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
+              style={{ objectPosition: activeWallpaper.objectPosition || 'center' }}
+            />
+          )}
+        </div>
+
+        {/* Adaptive contrast dim scrim */}
+        {config.wallpaperDim > 0 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+            style={{
+              backgroundColor:
+                config.theme === 'dark'
+                  ? `rgba(8, 8, 16, ${config.wallpaperDim / 100})`
+                  : `rgba(255, 255, 255, ${(config.wallpaperDim * 0.55) / 100})`,
+            }}
+          />
+        )}
+
+        {/* Cinematic vignette */}
+        {config.wallpaperVignette > 0 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+            style={{
+              background: `radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, ${config.wallpaperVignette / 100}) 100%)`,
+            }}
+          />
+        )}
       </div>
 
       {/* Night light warm scrim */}
@@ -297,31 +493,25 @@ export default function App() {
         />
       )}
 
-      {/* macOS-style Top Menu Bar holding ALL Smooth islands, status, weather, controls, clipboard & clock */}
+      {/* Clean, rounded floating frosted glass top bar (HomGuy) */}
       <MacTopBar
         config={config}
         now={now}
         leftOpen={leftOpen}
         leftMode={leftMode}
         homeOpen={homeOpen}
-        clipboardOpen={clipboardOpen}
+        recentOpen={recentOpen}
         settingsOpen={settingsOpen}
         isPlaying={isPlaying}
         timerSeconds={timerSeconds}
-        todoCount={todos.filter((t) => !t.done).length}
         onToggleHome={() => {
           setStartOpen(false);
           setHomeOpen((v) => !v);
         }}
-        onOpenHomeTodo={() => {
-          setStartOpen(false);
-          setHomeTab('todo');
-          setHomeOpen(true);
-        }}
         onToggleLeftPanel={handleToggleLeftPanel}
-        onToggleClipboard={() => {
+        onToggleRecent={() => {
           setStartOpen(false);
-          setClipboardOpen((v) => !v);
+          setRecentOpen((v) => !v);
         }}
         onToggleSettings={() => {
           setStartOpen(false);
@@ -333,13 +523,16 @@ export default function App() {
           setLeftMode(next === 'dark' ? 'quick' : 'weather');
           setLeftOpen(true);
         }}
-        onCopyOtp={() => copyText('482913', 'Code 482 913 copié !')}
+        onToggleClipboard={() => {
+          setStartOpen(false);
+          setClipboardOpen((v) => !v);
+        }}
       />
 
-      {/* Spacious Desktop Stage for Floating Panels from macOS Top Bar */}
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-6 pb-24 flex flex-col items-center">
-        <div className="w-full max-w-[1280px] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8">
-          {/* Home Panel (drops down from top center) */}
+      {/* Spacious Desktop Stage */}
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-14 pt-8 pb-24 flex flex-col items-center">
+        <div className="w-full max-w-[1160px] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8">
+          {/* Home Panel */}
           {homeOpen && (
             <HomePanel
               config={config}
@@ -383,6 +576,21 @@ export default function App() {
               onDismissNotification={(id) =>
                 setNotifications((prev) => prev.filter((n) => n.id !== id))
               }
+              onMarkNotificationRead={(id) =>
+                setNotifications((prev) =>
+                  prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+                )
+              }
+              onMarkAllRead={() => {
+                setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+                notify('Toutes les alertes sont marquées lues.');
+              }}
+              onClearNotifications={() => {
+                setNotifications([]);
+                notify('Centre de notifications vidé.');
+              }}
+              onNotificationAction={handleNotificationAction}
+              onTestNotification={handleSendTestNotification}
               onAddEvent={(dayOffset, time, title) => {
                 setEvents((prev) => [
                   ...prev,
@@ -396,7 +604,7 @@ export default function App() {
             />
           )}
 
-          {/* Weather OR Quick Settings Panel (drops down from top right) */}
+          {/* Weather OR Quick Settings Panel */}
           {leftOpen && (
             <div className="w-full sm:w-auto flex justify-center">
               {leftMode === 'weather' ? (
@@ -407,8 +615,13 @@ export default function App() {
               ) : (
                 <QuickSettingsPanel
                   config={config}
+                  wallpaperTitle={activeWallpaper.title}
+                  wallpaperThumb={activeWallpaperThumb}
+                  wallpaperObjectPosition={activeWallpaper.objectPosition}
                   onUpdate={updateConfig}
-                  onOpenSettings={() => setSettingsOpen(true)}
+                  onOpenSettings={() => openSettingsPage('look')}
+                  onOpenWallpapers={() => openSettingsPage('wallpapers')}
+                  onCycleWallpaper={handleCycleWallpaper}
                   onSwitchToWeather={() => setLeftMode('weather')}
                   onNotify={notify}
                 />
@@ -418,7 +631,16 @@ export default function App() {
         </div>
       </main>
 
-      {/* Windows Start Menu Popup (rises smoothly above the bottom Windows Start button) */}
+      {/* Right-side collapsible Recent Apps Drawer with 3-dots handle */}
+      <RecentAppsDrawer
+        open={recentOpen}
+        items={recentApps}
+        onToggle={() => setRecentOpen((v) => !v)}
+        onLaunchApp={handleLaunchApp}
+        onClose={() => setRecentOpen(false)}
+      />
+
+      {/* Windows Start Menu Popup */}
       {startOpen && (
         <div
           className="fixed inset-0 z-30 flex items-end justify-center pb-[80px] px-3 bg-black/15 backdrop-blur-[2px] transition-opacity duration-200"
@@ -445,10 +667,13 @@ export default function App() {
       {/* Bottom Dock: ONLY the Windows Start button */}
       <WindowsStartBar
         startOpen={startOpen}
-        onToggleStart={() => setStartOpen((v) => !v)}
+        onToggleStart={() => {
+          setRecentOpen(false);
+          setStartOpen((v) => !v);
+        }}
       />
 
-      {/* Clipboard Modal (Ctrl+K / Top Bar) */}
+      {/* Clipboard Modal (Ctrl+K) */}
       <ClipboardModal
         open={clipboardOpen}
         clips={clips}
@@ -470,28 +695,45 @@ export default function App() {
       {/* Settings Modal */}
       <SettingsModal
         open={settingsOpen}
+        initialPage={settingsInitialPage}
         config={config}
         onUpdate={updateConfig}
+        onSelectWallpaper={handleSelectWallpaper}
+        onCycleWallpaper={handleCycleWallpaper}
+        onRandomWallpaper={handleRandomWallpaper}
+        onApplyWallpaperPreset={handleApplyWallpaperPreset}
+        onTestNotification={handleSendTestNotification}
         onReset={() => {
           setConfig(DEFAULT_SMOOTH_CONFIG);
           setLeftMode('weather');
           setHomeOpen(true);
           setLeftOpen(true);
-          notify('Paramètres Smooth réinitialisés.');
+          notify('Paramètres HomGuy réinitialisés.');
         }}
         onClose={() => setSettingsOpen(false)}
       />
 
-      {/* Floating Toasts */}
+      {/* Redesigned Incoming Notifications */}
+      <IncomingNotifications
+        items={incomingQueue}
+        position={config.notificationPosition}
+        hidePreview={config.notificationHidePreview}
+        onDismiss={(id) =>
+          setIncomingQueue((prev) => prev.filter((item) => item.id !== id))
+        }
+        onAction={handleNotificationAction}
+      />
+
+      {/* Lightweight Micro-Action Toasts */}
       {toasts.length > 0 && (
         <div
           aria-live="polite"
-          className="fixed top-[58px] left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none"
+          className="fixed bottom-[86px] left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none"
         >
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className="smooth-island rounded-full px-4 py-2 text-[12.5px] font-medium smooth-text animate-smooth-drop shadow-lg"
+              className="smooth-island rounded-full px-4 py-2 text-[12.5px] font-medium smooth-text animate-smooth-rise shadow-lg"
             >
               {toast.text}
             </div>

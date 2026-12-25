@@ -1,14 +1,10 @@
 import React from 'react';
 import {
   BatteryFull,
-  Braces,
-  ClipboardList,
   CloudSun,
-  Copy,
-  Cpu,
   HardDrive,
-  KeyRound,
   Moon,
+  MoreHorizontal,
   Settings,
   Sun,
   Timer,
@@ -28,18 +24,16 @@ interface MacTopBarProps {
   leftOpen: boolean;
   leftMode: LeftPanelMode;
   homeOpen: boolean;
-  clipboardOpen: boolean;
+  recentOpen: boolean;
   settingsOpen: boolean;
   isPlaying: boolean;
   timerSeconds: number | null;
-  todoCount: number;
   onToggleHome: () => void;
-  onOpenHomeTodo: () => void;
   onToggleLeftPanel: (mode: LeftPanelMode) => void;
-  onToggleClipboard: () => void;
+  onToggleRecent: () => void;
   onToggleSettings: () => void;
   onToggleTheme: () => void;
-  onCopyOtp: () => void;
+  onToggleClipboard: () => void;
 }
 
 export const MacTopBar: React.FC<MacTopBarProps> = ({
@@ -48,292 +42,249 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
   leftOpen,
   leftMode,
   homeOpen,
-  clipboardOpen,
+  recentOpen,
   settingsOpen,
   isPlaying,
   timerSeconds,
-  todoCount,
   onToggleHome,
-  onOpenHomeTodo,
   onToggleLeftPanel,
-  onToggleClipboard,
+  onToggleRecent,
   onToggleSettings,
   onToggleTheme,
-  onCopyOtp,
+  onToggleClipboard,
 }) => {
   const timeStr = config.format24h
     ? `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
     : now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-  const dayShort = now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '');
-  const capDay = dayShort.charAt(0).toUpperCase() + dayShort.slice(1);
   const tempVal = config.tempUnit === 'F' ? 63 : 17;
 
   const sparkPoints = CPU_SPARKLINE.map((val, idx) => {
-    const x = (idx / (CPU_SPARKLINE.length - 1)) * 32;
-    const y = 13 - ((val - 30) / 28) * 11;
+    const x = (idx / (CPU_SPARKLINE.length - 1)) * 34;
+    const y = 14 - ((val - 30) / 28) * 12;
     return `${x},${y}`;
   }).join(' ');
 
-  const pillBtn = (active: boolean) =>
-    `smooth-press relative inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+  const iconBtn = (active: boolean) =>
+    `smooth-press relative inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors shrink-0 cursor-pointer ${
       active
         ? 'bg-[var(--smooth-accent-soft)] text-[var(--smooth-accent)]'
         : 'smooth-text hover:bg-[var(--smooth-card)]'
     }`;
 
   return (
-    <header
-      aria-label="Barre supérieure macOS"
-      className="smooth-island sticky top-0 z-40 w-full rounded-none border-x-0 border-t-0 px-3 sm:px-5 h-[46px] flex items-center justify-between gap-2 sm:gap-4"
-    >
-      {/* Left Zone: Brand + macOS-style System Islands */}
-      <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
-        <button
-          type="button"
-          onClick={(e) => {
-            triggerRipple(e);
-            onToggleHome();
-          }}
-          className="smooth-press relative inline-flex items-center gap-2 h-[30px] px-2.5 rounded-full text-[13px] font-semibold smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-          title="Afficher / masquer le panneau d'accueil"
-        >
-          <SmoothLogoMark className="w-4 h-4 shrink-0" />
-          <span className="font-headline tracking-tight">Smooth</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            triggerRipple(e);
-            onToggleHome();
-          }}
-          className={pillBtn(homeOpen)}
-        >
-          <span>Accueil</span>
-        </button>
-
-        {config.showFocusIsland && (
-          <button
-            type="button"
-            onClick={(e) => {
-              triggerRipple(e);
-              onOpenHomeTodo();
-            }}
-            className="smooth-press relative hidden xl:inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-            title="Voir les tâches du jour"
-          >
-            <Braces className="w-3.5 h-3.5 smooth-dim" />
-            <span className="font-semibold tabular-nums">{Math.max(4, todoCount + 2)}</span>
-            <span className="flex items-center gap-0.5 ml-0.5">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <span
-                  key={i}
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{
-                    backgroundColor: i <= 4 ? 'var(--smooth-accent)' : 'var(--smooth-track)',
-                  }}
-                />
-              ))}
-            </span>
-          </button>
-        )}
-
-        {config.showSystemIslands && (
-          <>
-            <button
-              type="button"
-              onClick={(e) => {
-                triggerRipple(e);
-                onToggleHome();
-              }}
-              className="smooth-press relative hidden lg:inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-              title="Processeur 41%"
-            >
-              <Cpu className="w-3.5 h-3.5 smooth-dim" />
-              <span className="font-semibold tabular-nums">41%</span>
-              <svg width="32" height="14" viewBox="0 0 32 14" aria-hidden="true">
-                <polyline
-                  fill="none"
-                  stroke="var(--smooth-accent)"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  points={sparkPoints}
-                />
-              </svg>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                triggerRipple(e);
-                onToggleHome();
-              }}
-              className="smooth-press relative hidden xl:inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-              title="Mémoire vive 84%"
-            >
-              <svg width="15" height="15" viewBox="0 0 20 20" className="-rotate-90 shrink-0" aria-hidden="true">
-                <circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--smooth-track)" strokeWidth="2.4" />
-                <circle
-                  cx="10"
-                  cy="10"
-                  r="7.5"
-                  fill="none"
-                  stroke="#d98a4e"
-                  strokeWidth="2.4"
-                  strokeDasharray="39.5 47.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span className="font-semibold tabular-nums">84%</span>
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* Center Zone: Dynamic Smooth Hero Pill */}
-      <button
-        type="button"
-        onClick={(e) => {
-          triggerRipple(e);
-          if (timerSeconds !== null) {
-            onToggleHome();
-          } else {
-            onCopyOtp();
-          }
-        }}
-        className="smooth-press relative hidden md:inline-flex items-center gap-2 h-[32px] px-4 rounded-full smooth-card text-[12.5px] font-semibold smooth-text hover:bg-[var(--smooth-card-hover)] whitespace-nowrap shrink-0 cursor-pointer"
-        title={timerSeconds !== null ? 'Ouvrir le minuteur' : 'Copier le code 482 913'}
+    <div className="sticky top-3 z-40 w-full flex justify-center px-3 sm:px-6 pointer-events-none">
+      <header
+        aria-label="Barre supérieure HomGuy"
+        className="smooth-island pointer-events-auto h-[48px] w-full max-w-[1040px] rounded-full px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4"
       >
-        {timerSeconds !== null ? (
-          <>
-            <Timer className="w-3.5 h-3.5 text-[var(--smooth-accent)]" />
-            <span className="font-mono tabular-nums">{formatDuration(timerSeconds)}</span>
-          </>
-        ) : isPlaying ? (
-          <>
-            <span className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
-              <span className="w-[2.5px] h-3 rounded-full bg-[var(--smooth-accent)] animate-smooth-wave-1" />
-              <span className="w-[2.5px] h-3.5 rounded-full bg-[var(--smooth-accent)] animate-smooth-wave-2" />
-              <span className="w-[2.5px] h-3 rounded-full bg-[var(--smooth-accent)] animate-smooth-wave-3" />
+        {/* Left: HomGuy Brand + Essential CPU / RAM / Disk Graphics */}
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={(e) => {
+              triggerRipple(e);
+              onToggleHome();
+            }}
+            className={`smooth-press relative inline-flex items-center gap-2 h-8 px-3 rounded-full whitespace-nowrap shrink-0 cursor-pointer ${
+              homeOpen ? 'bg-[var(--smooth-card)]' : 'hover:bg-[var(--smooth-card)]'
+            }`}
+            title="Ouvrir / masquer l'accueil HomGuy"
+          >
+            <SmoothLogoMark className="w-[18px] h-[18px] shrink-0" />
+            <span className="font-headline font-semibold text-[14px] tracking-tight smooth-text">
+              HomGuy
             </span>
-            <span>Northern Lights</span>
-          </>
-        ) : (
-          <>
-            <KeyRound className="w-3.5 h-3.5 smooth-dim" />
-            <span className="font-mono tracking-wide tabular-nums">482 913</span>
-            <Copy className="w-3 h-3 smooth-faint" />
-          </>
-        )}
-      </button>
-
-      {/* Right Zone: Storage, Clipboard, Weather, Status/Quick Settings, Theme, Settings, Clock */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {config.showDiskIsland && (
-          <button
-            type="button"
-            onClick={(e) => {
-              triggerRipple(e);
-              onToggleClipboard();
-            }}
-            className="smooth-press relative hidden xl:inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-            title="Espace libre · Presse-papiers"
-          >
-            <HardDrive className="w-3.5 h-3.5 text-[var(--smooth-accent)]" />
-            <span className="font-semibold tabular-nums">296 Go</span>
           </button>
-        )}
 
-        <button
-          type="button"
-          onClick={(e) => {
-            triggerRipple(e);
-            onToggleClipboard();
-          }}
-          aria-label="Presse-papiers"
-          title="Presse-papiers (Ctrl+K)"
-          className={pillBtn(clipboardOpen)}
-        >
-          <ClipboardList className="w-3.5 h-3.5" />
-          <span className="hidden 2xl:inline">Presse-papiers</span>
-        </button>
+          {config.showSystemIslands && (
+            <div className="hidden md:flex items-center gap-1 pl-1">
+              {/* CPU sparkline */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  triggerRipple(e);
+                  onToggleHome();
+                }}
+                className="smooth-press relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
+                title="Graphique processeur (41%)"
+              >
+                <span className="text-[11px] smooth-dim font-medium">CPU</span>
+                <span className="font-semibold tabular-nums">41%</span>
+                <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true">
+                  <polyline
+                    fill="none"
+                    stroke="var(--smooth-accent)"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={sparkPoints}
+                  />
+                </svg>
+              </button>
 
-        {config.showWeatherIsland && (
-          <button
-            type="button"
-            onClick={(e) => {
-              triggerRipple(e);
-              onToggleLeftPanel('weather');
-            }}
-            className={pillBtn(leftOpen && leftMode === 'weather')}
-            title="Ouvrir la météo"
-          >
-            <CloudSun className="w-3.5 h-3.5 text-amber-400" />
-            <span className="font-semibold tabular-nums">{tempVal}°</span>
-          </button>
-        )}
+              {/* RAM circular ring */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  triggerRipple(e);
+                  onToggleHome();
+                }}
+                className="smooth-press relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
+                title="Mémoire vive (84% · 27 Go)"
+              >
+                <svg width="15" height="15" viewBox="0 0 20 20" className="-rotate-90 shrink-0" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--smooth-track)" strokeWidth="2.6" />
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="7.5"
+                    fill="none"
+                    stroke="#d98a4e"
+                    strokeWidth="2.6"
+                    strokeDasharray="39.5 47.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="text-[11px] smooth-dim font-medium">RAM</span>
+                <span className="font-semibold tabular-nums">84%</span>
+              </button>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            triggerRipple(e);
-            onToggleLeftPanel('quick');
-          }}
-          className={pillBtn(leftOpen && leftMode === 'quick')}
-          title="Réglages rapides"
-        >
-          <Wifi className={`w-3.5 h-3.5 ${config.wifiOn ? '' : 'opacity-35'}`} />
-          {config.volume === 0 || !config.soundOn ? (
-            <VolumeX className="w-3.5 h-3.5 opacity-55 hidden sm:inline" />
-          ) : (
-            <Volume2 className="w-3.5 h-3.5 hidden sm:inline" />
+              {/* Disk mini bar */}
+              {config.showDiskIsland && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    triggerRipple(e);
+                    onToggleClipboard();
+                  }}
+                  className="smooth-press relative hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
+                  title="Stockage libre (296 Go) · Ouvrir le presse-papiers"
+                >
+                  <HardDrive className="w-3.5 h-3.5 text-[var(--smooth-accent)]" />
+                  <span className="font-semibold tabular-nums">296 Go</span>
+                </button>
+              )}
+            </div>
           )}
-          <span className="hidden sm:inline-flex items-center gap-1 tabular-nums">
-            <BatteryFull className="w-4 h-4" />
-            <span>78%</span>
-          </span>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            triggerRipple(e);
-            onToggleTheme();
-          }}
-          aria-label={config.theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'}
-          title={config.theme === 'dark' ? 'Thème clair' : 'Thème sombre'}
-          className="smooth-press relative inline-flex items-center justify-center w-[30px] h-[30px] rounded-full smooth-text hover:bg-[var(--smooth-card)] cursor-pointer shrink-0"
-        >
-          {config.theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            triggerRipple(e);
-            onToggleSettings();
-          }}
-          aria-label="Paramètres"
-          title="Paramètres Smooth"
-          className={pillBtn(settingsOpen)}
-        >
-          <Settings className="w-3.5 h-3.5" />
-        </button>
-
+        {/* Center: Clean Live Clock / Active Timer / Audio Wave */}
         <button
           type="button"
           onClick={(e) => {
             triggerRipple(e);
             onToggleHome();
           }}
-          className="smooth-press relative inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-full text-[12px] font-semibold smooth-text hover:bg-[var(--smooth-card)] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+          className="smooth-press relative inline-flex items-center gap-2 h-8 px-3.5 rounded-full hover:bg-[var(--smooth-card)] text-[13px] font-semibold smooth-text tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+          title="Ouvrir le panneau d'accueil"
         >
-          <span className="hidden md:inline font-medium smooth-dim">{capDay}</span>
-          <span>{timeStr}</span>
+          {timerSeconds !== null ? (
+            <>
+              <Timer className="w-3.5 h-3.5 text-[var(--smooth-accent)]" />
+              <span className="font-mono">{formatDuration(timerSeconds)}</span>
+            </>
+          ) : isPlaying ? (
+            <>
+              <span className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
+                <span className="w-[2.5px] h-3 rounded-full bg-[var(--smooth-accent)] animate-smooth-wave-1" />
+                <span className="w-[2.5px] h-3.5 rounded-full bg-[var(--smooth-accent)] animate-smooth-wave-2" />
+                <span className="w-[2.5px] h-2.5 rounded-full bg-[var(--smooth-accent)] animate-smooth-wave-3" />
+              </span>
+              <span className="hidden sm:inline text-[12.5px]">Northern Lights</span>
+            </>
+          ) : (
+            <span>{timeStr}</span>
+          )}
         </button>
-      </div>
-    </header>
+
+        {/* Right: Weather + Quick Status + Theme + Settings + 3-dot Recent Apps toggle */}
+        <div className="flex items-center gap-1 shrink-0">
+          {config.showWeatherIsland && (
+            <button
+              type="button"
+              onClick={(e) => {
+                triggerRipple(e);
+                onToggleLeftPanel('weather');
+              }}
+              className={`smooth-press relative hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-semibold smooth-text whitespace-nowrap shrink-0 cursor-pointer ${
+                leftOpen && leftMode === 'weather'
+                  ? 'bg-[var(--smooth-accent-soft)] text-[var(--smooth-accent)]'
+                  : 'hover:bg-[var(--smooth-card)]'
+              }`}
+              title="Météo locale"
+            >
+              <CloudSun className="w-3.5 h-3.5 text-amber-400" />
+              <span className="tabular-nums">{tempVal}°</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={(e) => {
+              triggerRipple(e);
+              onToggleLeftPanel('quick');
+            }}
+            className={`smooth-press relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] smooth-text whitespace-nowrap shrink-0 cursor-pointer ${
+              leftOpen && leftMode === 'quick'
+                ? 'bg-[var(--smooth-accent-soft)] text-[var(--smooth-accent)]'
+                : 'hover:bg-[var(--smooth-card)]'
+            }`}
+            title="Réglages rapides (Wi-Fi, Son, Batterie)"
+          >
+            <Wifi className={`w-3.5 h-3.5 ${config.wifiOn ? '' : 'opacity-35'}`} />
+            {config.volume === 0 || !config.soundOn ? (
+              <VolumeX className="w-3.5 h-3.5 opacity-55 hidden sm:inline" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 hidden sm:inline" />
+            )}
+            <BatteryFull className="w-4 h-4 hidden sm:inline" />
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              triggerRipple(e);
+              onToggleTheme();
+            }}
+            aria-label={config.theme === 'dark' ? 'Thème clair' : 'Thème sombre'}
+            title={config.theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'}
+            className={iconBtn(false)}
+          >
+            {config.theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              triggerRipple(e);
+              onToggleSettings();
+            }}
+            aria-label="Paramètres HomGuy"
+            title="Paramètres"
+            className={iconBtn(settingsOpen)}
+          >
+            <Settings className="w-3.5 h-3.5" />
+          </button>
+
+          <span className="h-4 w-px bg-[var(--smooth-line)] mx-0.5" aria-hidden="true" />
+
+          {/* 3-dot button to open/close right-side Recent Apps tab */}
+          <button
+            type="button"
+            onClick={(e) => {
+              triggerRipple(e);
+              onToggleRecent();
+            }}
+            aria-expanded={recentOpen}
+            aria-label="Applications récemment utilisées"
+            title="Applications récentes"
+            className={iconBtn(recentOpen)}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+    </div>
   );
 };

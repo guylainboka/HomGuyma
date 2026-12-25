@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  Bell,
+  CheckCheck,
   ChevronLeft,
   ChevronRight,
   Circle,
@@ -11,11 +13,13 @@ import {
   Pin,
   Play,
   Plus,
+  Send,
   Settings,
   SkipBack,
   SkipForward,
   Target,
   Timer,
+  Trash2,
   Tv,
   X,
 } from 'lucide-react';
@@ -30,6 +34,10 @@ import {
 import { SMOOTH_ASSETS, SMOOTH_TRACKS } from '../../data/smoothData';
 import { SpatialImage } from '../ui/SpatialImage';
 import { formatDuration } from '../../utils/formatters';
+import {
+  getNotificationIcon,
+  NOTIFICATION_ACCENT_HEX,
+} from './IncomingNotifications';
 
 interface HomePanelProps {
   config: SmoothConfig;
@@ -58,6 +66,11 @@ interface HomePanelProps {
   onAddTodo: (text: string) => void;
   onDeleteTodo: (id: string) => void;
   onDismissNotification: (id: string) => void;
+  onMarkNotificationRead: (id: string) => void;
+  onMarkAllRead: () => void;
+  onClearNotifications: () => void;
+  onNotificationAction: (item: SmoothNotification) => void;
+  onTestNotification: () => void;
   onAddEvent: (dayOffset: number, time: string, title: string) => void;
   onDeleteEvent: (id: string) => void;
   onOpenSettings: () => void;
@@ -101,6 +114,11 @@ export const HomePanel: React.FC<HomePanelProps> = ({
   onAddTodo,
   onDeleteTodo,
   onDismissNotification,
+  onMarkNotificationRead,
+  onMarkAllRead,
+  onClearNotifications,
+  onNotificationAction,
+  onTestNotification,
   onAddEvent,
   onDeleteEvent,
   onOpenSettings,
@@ -154,7 +172,7 @@ export const HomePanel: React.FC<HomePanelProps> = ({
 
   return (
     <section
-      aria-label="Panneau d'accueil Smooth"
+      aria-label="Panneau d'accueil HomGuy"
       className="smooth-glass rounded-[28px] p-5 w-full sm:w-[392px] shrink-0 animate-smooth-drop flex flex-col gap-3"
     >
       {/* Header Greeting & Clock */}
@@ -172,7 +190,7 @@ export const HomePanel: React.FC<HomePanelProps> = ({
           </span>
           <button
             type="button"
-            aria-label="Paramètres Smooth"
+            aria-label="Paramètres HomGuy"
             onClick={onOpenSettings}
             className="w-8 h-8 rounded-full flex items-center justify-center smooth-dim hover:smooth-text hover:bg-[var(--smooth-card)] transition-colors cursor-pointer"
           >
@@ -452,34 +470,145 @@ export const HomePanel: React.FC<HomePanelProps> = ({
         )}
 
         {tab === 'notifications' && (
-          <div className="flex flex-col gap-1.5">
-            {notifications.length === 0 ? (
-              <div className="py-10 text-center text-[12px] smooth-faint">
-                Aucune notification pour le moment.
-              </div>
-            ) : (
-              notifications.map((n) => (
-                <div
-                  key={n.id}
-                  className="flex items-start justify-between gap-2 px-3 py-2 rounded-[12px] smooth-card"
+          <div className="flex flex-col gap-2">
+            {/* Compact controls bar */}
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-[11px] font-medium smooth-dim tabular-nums">
+                {unreadNotifCount > 0
+                  ? `${unreadNotifCount} non lue${unreadNotifCount > 1 ? 's' : ''}`
+                  : 'Tout est lu'}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={onTestNotification}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full smooth-track hover:opacity-90 text-[10.5px] font-semibold smooth-text cursor-pointer transition-opacity"
+                  title="Envoyer une notification entrante"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-[12px]">
-                      <span className="font-semibold smooth-text">{n.title}</span>
-                      <span className="text-[10.5px] smooth-faint">{n.time}</span>
-                    </div>
-                    <p className="text-[11.5px] smooth-dim leading-snug mt-0.5">{n.body}</p>
-                  </div>
+                  <Send className="w-2.5 h-2.5" />
+                  <span>Tester</span>
+                </button>
+                {unreadNotifCount > 0 && (
                   <button
                     type="button"
-                    aria-label="Fermer la notification"
-                    onClick={() => onDismissNotification(n.id)}
-                    className="p-0.5 smooth-faint hover:smooth-text cursor-pointer shrink-0"
+                    onClick={onMarkAllRead}
+                    className="p-1 rounded-full smooth-dim hover:smooth-text hover:bg-[var(--smooth-card)] cursor-pointer transition-colors"
+                    title="Tout marquer comme lu"
+                    aria-label="Tout marquer comme lu"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <CheckCheck className="w-3.5 h-3.5" />
                   </button>
-                </div>
-              ))
+                )}
+                {notifications.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={onClearNotifications}
+                    className="p-1 rounded-full smooth-dim hover:text-danger hover:bg-[var(--smooth-card)] cursor-pointer transition-colors"
+                    title="Effacer toutes les notifications"
+                    aria-label="Effacer toutes les notifications"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {notifications.length === 0 ? (
+              <div className="py-8 flex flex-col items-center gap-2 text-center">
+                <span className="w-9 h-9 rounded-full smooth-track flex items-center justify-center smooth-faint">
+                  <Bell className="w-4 h-4" />
+                </span>
+                <span className="text-[12px] smooth-faint">
+                  Aucune notification pour le moment.
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5 max-h-[210px] overflow-y-auto no-scrollbar pr-0.5">
+                {notifications.map((n) => {
+                  const Icon = getNotificationIcon(n.category || 'system');
+                  const color = NOTIFICATION_ACCENT_HEX[n.accent || 'violet'];
+                  return (
+                    <div
+                      key={n.id}
+                      onClick={() => !n.read && onMarkNotificationRead(n.id)}
+                      className={`group relative flex items-start gap-2.5 px-2.5 py-2.5 rounded-[14px] smooth-card transition-all cursor-pointer ${
+                        n.read ? 'opacity-78 hover:opacity-100' : 'shadow-sm'
+                      }`}
+                    >
+                      {!n.read && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-full"
+                          style={{ backgroundColor: color }}
+                        />
+                      )}
+                      <span
+                        className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 mt-0.5"
+                        style={{
+                          background: `linear-gradient(145deg, ${color}30 0%, ${color}14 100%)`,
+                          border: `1px solid ${color}38`,
+                          color,
+                        }}
+                      >
+                        <Icon className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className="text-[10px] font-semibold uppercase tracking-wide truncate"
+                              style={{ color }}
+                            >
+                              {n.app}
+                            </span>
+                            <span className="text-[10px] smooth-faint shrink-0">{n.time}</span>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Fermer la notification"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDismissNotification(n.id);
+                            }}
+                            className="p-0.5 rounded-full smooth-faint hover:smooth-text cursor-pointer shrink-0 opacity-70 group-hover:opacity-100"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          {!n.read && (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: color }}
+                            />
+                          )}
+                          <span className="text-[12px] font-semibold smooth-text truncate">
+                            {n.title}
+                          </span>
+                        </div>
+                        <p className="text-[11px] smooth-dim leading-snug mt-0.5 line-clamp-2">
+                          {config.notificationHidePreview
+                            ? 'Contenu masqué.'
+                            : n.body}
+                        </p>
+                        {n.actionLabel && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onNotificationAction(n);
+                            }}
+                            className="mt-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold transition-opacity hover:opacity-90 cursor-pointer"
+                            style={{ backgroundColor: `${color}22`, color }}
+                          >
+                            {n.actionLabel}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}

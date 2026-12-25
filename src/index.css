@@ -336,6 +336,14 @@ body {
   animation: smooth-modal-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes smooth-slide-right {
+  0% { opacity: 0; transform: translateX(24px) scale(0.96); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.animate-smooth-slide-right {
+  animation: smooth-slide-right 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @keyframes smooth-bar-wave {
   0%, 100% { transform: scaleY(0.45); }
   50% { transform: scaleY(1); }
@@ -350,6 +358,36 @@ body {
 }
 .smooth-active-ring {
   box-shadow: 0 0 0 2px var(--smooth-accent-ring), var(--smooth-island-shadow);
+}
+
+/* Incoming notification banner transitions */
+@keyframes smooth-notif-in-right {
+  0% { opacity: 0; transform: translateX(36px) scale(0.94); filter: blur(6px); }
+  70% { opacity: 1; transform: translateX(-3px) scale(1.01); filter: blur(0); }
+  100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+}
+.animate-smooth-notif-right {
+  animation: smooth-notif-in-right 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes smooth-notif-in-center {
+  0% { opacity: 0; transform: translateY(-22px) scale(0.94); filter: blur(6px); }
+  70% { opacity: 1; transform: translateY(2px) scale(1.01); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.animate-smooth-notif-center {
+  animation: smooth-notif-in-center 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes smooth-notif-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.animate-smooth-notif-progress {
+  transform-origin: left center;
+  animation-name: smooth-notif-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
 
 /* Smooth animated open/close wrapper */
