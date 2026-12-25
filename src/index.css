@@ -126,6 +126,71 @@
   --smooth-on-accent: #291302;
 }
 
+[data-smooth-accent="cyan"] {
+  --smooth-accent: #0e7490;
+  --smooth-accent-soft: rgba(14, 116, 144, 0.15);
+  --smooth-accent-ring: rgba(14, 116, 144, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="cyan"] {
+  --smooth-accent: #22d3ee;
+  --smooth-accent-soft: rgba(34, 211, 238, 0.20);
+  --smooth-accent-ring: rgba(34, 211, 238, 0.65);
+  --smooth-on-accent: #04191e;
+}
+
+[data-smooth-accent="teal"] {
+  --smooth-accent: #0d9488;
+  --smooth-accent-soft: rgba(13, 148, 136, 0.15);
+  --smooth-accent-ring: rgba(13, 148, 136, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="teal"] {
+  --smooth-accent: #2dd4bf;
+  --smooth-accent-soft: rgba(45, 212, 191, 0.20);
+  --smooth-accent-ring: rgba(45, 212, 191, 0.65);
+  --smooth-on-accent: #04201c;
+}
+
+[data-smooth-accent="orange"] {
+  --smooth-accent: #ea580c;
+  --smooth-accent-soft: rgba(234, 88, 12, 0.15);
+  --smooth-accent-ring: rgba(234, 88, 12, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="orange"] {
+  --smooth-accent: #fb923c;
+  --smooth-accent-soft: rgba(251, 146, 60, 0.22);
+  --smooth-accent-ring: rgba(251, 146, 60, 0.65);
+  --smooth-on-accent: #221004;
+}
+
+[data-smooth-accent="fuchsia"] {
+  --smooth-accent: #c026d3;
+  --smooth-accent-soft: rgba(192, 38, 211, 0.15);
+  --smooth-accent-ring: rgba(192, 38, 211, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="fuchsia"] {
+  --smooth-accent: #e879f9;
+  --smooth-accent-soft: rgba(232, 121, 249, 0.22);
+  --smooth-accent-ring: rgba(232, 121, 249, 0.65);
+  --smooth-on-accent: #230526;
+}
+
+[data-smooth-accent="slate"] {
+  --smooth-accent: #475569;
+  --smooth-accent-soft: rgba(71, 85, 105, 0.15);
+  --smooth-accent-ring: rgba(71, 85, 105, 0.55);
+  --smooth-on-accent: #ffffff;
+}
+.dark[data-smooth-accent="slate"] {
+  --smooth-accent: #94a3b8;
+  --smooth-accent-soft: rgba(148, 163, 184, 0.22);
+  --smooth-accent-ring: rgba(148, 163, 184, 0.65);
+  --smooth-on-accent: #101621;
+}
+
 body {
   font-family: var(--font-body);
   color: var(--smooth-text);

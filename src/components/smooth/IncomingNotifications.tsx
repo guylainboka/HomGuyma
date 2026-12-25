@@ -21,6 +21,12 @@ export const NOTIFICATION_ACCENT_HEX: Record<SmoothAccent, string> = {
   rose: '#e14984',
   emerald: '#16a34a',
   amber: '#d97706',
+  cyan: '#0891b2',
+  teal: '#0d9488',
+  orange: '#ea580c',
+  fuchsia: '#c026d3',
+  slate: '#64748b',
+  custom: '#7b68ee', // replaced at runtime when config.accent === 'custom'
 };
 
 export function getNotificationIcon(category: NotificationCategory) {

@@ -25,8 +25,10 @@ import {
   SMOOTH_APPS,
   SMOOTH_ASSETS,
   SMOOTH_TRACKS,
+  THEME_PRESETS,
   WALLPAPER_PACK,
   WALLPAPER_PRESETS,
+  type ThemePresetId,
 } from './data/smoothData';
 import { MacTopBar } from './components/smooth/MacTopBar';
 import { WindowsStartBar } from './components/smooth/WindowsStartBar';
@@ -46,6 +48,7 @@ import {
   LiveWeatherData,
 } from './utils/weather';
 import { processCustomWallpaperFile } from './utils/wallpaperUpload';
+import { useSystemInfo } from './utils/systemInfo';
 import { localDb } from './utils/localDb';
 
 const LEGACY_STORAGE_KEY = 'homguy_shell_state_v1';
@@ -70,6 +73,7 @@ export default function App() {
   const [dbLoaded, setDbLoaded] = useState(false);
   const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
+  const { system: hostSystem, battery: hostBattery } = useSystemInfo(2500);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const configSaveTimerRef = useRef<number | null>(null);
 
@@ -149,7 +153,22 @@ export default function App() {
     root.classList.toggle('smooth-no-blur', !config.blurEnabled);
     root.setAttribute('data-smooth-accent', config.accent);
     root.style.setProperty('--smooth-glass-strength', String(config.glassStrength));
-  }, [config.theme, config.accent, config.blurEnabled, config.glassStrength]);
+
+    // Custom accent: override the CSS variables inline with the picked color.
+    if (config.accent === 'custom' && /^#[0-9a-fA-F]{6}$/.test(config.accentCustomHex)) {
+      const hex = config.accentCustomHex;
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      root.style.setProperty('--smooth-accent', hex);
+      root.style.setProperty('--smooth-accent-soft', `rgba(${r}, ${g}, ${b}, 0.18)`);
+      root.style.setProperty('--smooth-accent-ring', `rgba(${r}, ${g}, ${b}, 0.6)`);
+    } else {
+      root.style.removeProperty('--smooth-accent');
+      root.style.removeProperty('--smooth-accent-soft');
+      root.style.removeProperty('--smooth-accent-ring');
+    }
+  }, [config.theme, config.accent, config.accentCustomHex, config.blurEnabled, config.glassStrength]);
 
   const refreshWeather = useCallback(
     async (cityOverride?: string, silent = false) => {
@@ -399,6 +418,32 @@ export default function App() {
     setSettingsInitialPage(page);
     setSettingsOpen(true);
   }, []);
+
+  const handleApplyThemePreset = useCallback(
+    (id: ThemePresetId) => {
+      const preset = THEME_PRESETS.find((p) => p.id === id);
+      if (!preset) return;
+      const wpPreset = WALLPAPER_PRESETS.find((p) => p.id === preset.wallpaperPreset);
+      updateConfig({
+        theme: preset.theme,
+        accent: preset.accent,
+        wallpaperId: preset.wallpaperId,
+        glassStrength: preset.glassStrength,
+        wallpaperPreset: preset.wallpaperPreset,
+        ...(wpPreset
+          ? {
+              wallpaperBlur: wpPreset.wallpaperBlur,
+              wallpaperContrast: wpPreset.wallpaperContrast,
+              wallpaperSaturate: wpPreset.wallpaperSaturate,
+              wallpaperVignette: wpPreset.wallpaperVignette,
+              wallpaperDim: wpPreset.wallpaperDim,
+            }
+          : {}),
+      });
+      notify(`Thème appliqué : ${preset.name}`);
+    },
+    [updateConfig, notify]
+  );
 
   const allWallpapers = [...customWallpapers, ...WALLPAPER_PACK];
 
@@ -698,6 +743,8 @@ export default function App() {
         isPlaying={isPlaying}
         timerSeconds={timerSeconds}
         liveTempC={liveWeather?.currentTemp ?? null}
+        system={hostSystem}
+        battery={hostBattery}
         onToggleHome={() => {
           setStartOpen(false);
           setHomeOpen((v) => !v);
@@ -737,6 +784,8 @@ export default function App() {
               todos={todos}
               notifications={notifications}
               events={events}
+              system={hostSystem}
+              battery={hostBattery}
               trackIndex={trackIndex}
               isPlaying={isPlaying}
               elapsedSec={elapsedSec}
@@ -875,6 +924,8 @@ export default function App() {
                   wallpaperTitle={activeWallpaper.title}
                   wallpaperThumb={activeWallpaperThumb}
                   wallpaperObjectPosition={activeWallpaper.objectPosition}
+                  battery={hostBattery}
+                  system={hostSystem}
                   onUpdate={updateConfig}
                   onOpenSettings={() => openSettingsPage('look')}
                   onOpenWallpapers={() => openSettingsPage('wallpapers')}
@@ -967,6 +1018,7 @@ export default function App() {
         dbInfo={dbInfo}
         onUpdate={updateConfig}
         onSelectWallpaper={handleSelectWallpaper}
+        onApplyThemePreset={handleApplyThemePreset}
         onCycleWallpaper={handleCycleWallpaper}
         onRandomWallpaper={handleRandomWallpaper}
         onUploadWallpaper={handleUploadWallpaper}

@@ -1,6 +1,8 @@
 import React from 'react';
 import {
+  BatteryCharging,
   BatteryFull,
+  BatteryLow,
   CloudSun,
   HardDrive,
   Moon,
@@ -13,7 +15,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { LeftPanelMode, SmoothConfig } from '../../types/smooth';
-import { CPU_SPARKLINE } from '../../data/smoothData';
+import { formatBytesGo, type BatteryInfo, type SystemSnapshot } from '../../utils/systemInfo';
 import { SmoothLogoMark } from './AppIcons';
 import { formatDuration } from '../../utils/formatters';
 import { triggerRipple } from '../../utils/ripple';
@@ -29,6 +31,8 @@ interface MacTopBarProps {
   isPlaying: boolean;
   timerSeconds: number | null;
   liveTempC?: number | null;
+  system?: SystemSnapshot | null;
+  battery?: BatteryInfo | null;
   onToggleHome: () => void;
   onToggleLeftPanel: (mode: LeftPanelMode) => void;
   onToggleRecent: () => void;
@@ -48,6 +52,8 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
   isPlaying,
   timerSeconds,
   liveTempC,
+  system,
+  battery,
   onToggleHome,
   onToggleLeftPanel,
   onToggleRecent,
@@ -62,11 +68,30 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
   const baseTempC = typeof liveTempC === 'number' ? liveTempC : 17;
   const tempVal = config.tempUnit === 'F' ? Math.round((baseTempC * 9) / 5 + 32) : baseTempC;
 
-  const sparkPoints = CPU_SPARKLINE.map((val, idx) => {
-    const x = (idx / (CPU_SPARKLINE.length - 1)) * 34;
-    const y = 14 - ((val - 30) / 28) * 12;
-    return `${x},${y}`;
-  }).join(' ');
+  // ---- Real host telemetry (from /api/system, sampled every 2s) ----
+  const cpuPercent = system?.cpu.usagePercent ?? null;
+  const cpuHistory = system?.cpuHistory && system.cpuHistory.length > 1
+    ? system.cpuHistory.slice(-14)
+    : null;
+  const sparkPoints = cpuHistory
+    ? cpuHistory
+        .map((val, idx) => {
+          const x = (idx / (cpuHistory.length - 1)) * 34;
+          const y = 14 - ((Math.max(0, Math.min(100, val)) - 2) / 96) * 12;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        })
+        .join(' ')
+    : '0,14 17,14 34,14';
+  const ramPercent = system?.memory.usedPercent ?? null;
+  const ramUsedGo = system ? formatBytesGo(system.memory.totalBytes - system.memory.freeBytes) : '--';
+  const ramRing = ramPercent !== null ? `${(ramPercent / 100) * 47.2} 47.2` : '0 47.2';
+  const diskFreeGo = system?.disk ? formatBytesGo(system.disk.freeBytes, 0) : null;
+  const diskTitle = system?.disk
+    ? `Stockage libre (${diskFreeGo} sur ${formatBytesGo(system.disk.totalBytes, 0)})`
+    : 'Stockage indisponible';
+  const batteryLabel = battery
+    ? `${battery.level}%${battery.charging ? ' · en charge' : ''}`
+    : 'Batterie';
 
   const iconBtn = (active: boolean) =>
     `smooth-press relative inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors shrink-0 cursor-pointer ${
@@ -102,7 +127,7 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
 
           {config.showSystemIslands && (
             <div className="hidden md:flex items-center gap-1 pl-1">
-              {/* CPU sparkline */}
+              {/* CPU sparkline (real telemetry) */}
               <button
                 type="button"
                 onClick={(e) => {
@@ -110,10 +135,12 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
                   onToggleHome();
                 }}
                 className="smooth-press relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-                title="Graphique processeur (41%)"
+                title={system ? `Processeur ${system.cpu.cores} cœurs · ${system.cpu.model}` : 'Graphique processeur'}
               >
                 <span className="text-[11px] smooth-dim font-medium">CPU</span>
-                <span className="font-semibold tabular-nums">41%</span>
+                <span className="font-semibold tabular-nums">
+                  {cpuPercent !== null ? `${cpuPercent}%` : '···'}
+                </span>
                 <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true">
                   <polyline
                     fill="none"
@@ -126,7 +153,7 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
                 </svg>
               </button>
 
-              {/* RAM circular ring */}
+              {/* RAM circular ring (real telemetry) */}
               <button
                 type="button"
                 onClick={(e) => {
@@ -134,7 +161,7 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
                   onToggleHome();
                 }}
                 className="smooth-press relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-                title="Mémoire vive (84% · 27 Go)"
+                title={ramPercent !== null ? `Mémoire vive (${ramPercent}% · ${ramUsedGo})` : 'Mémoire vive'}
               >
                 <svg width="15" height="15" viewBox="0 0 20 20" className="-rotate-90 shrink-0" aria-hidden="true">
                   <circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--smooth-track)" strokeWidth="2.6" />
@@ -145,12 +172,14 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
                     fill="none"
                     stroke="#d98a4e"
                     strokeWidth="2.6"
-                    strokeDasharray="39.5 47.2"
+                    strokeDasharray={ramRing}
                     strokeLinecap="round"
                   />
                 </svg>
                 <span className="text-[11px] smooth-dim font-medium">RAM</span>
-                <span className="font-semibold tabular-nums">84%</span>
+                <span className="font-semibold tabular-nums">
+                  {ramPercent !== null ? `${ramPercent}%` : '···'}
+                </span>
               </button>
 
               {/* Disk mini bar */}
@@ -162,10 +191,10 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
                     onToggleClipboard();
                   }}
                   className="smooth-press relative hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] smooth-text hover:bg-[var(--smooth-card)] whitespace-nowrap shrink-0 cursor-pointer"
-                  title="Stockage libre (296 Go) · Ouvrir le presse-papiers"
+                  title={`${diskTitle} · Ouvrir le presse-papiers`}
                 >
                   <HardDrive className="w-3.5 h-3.5 text-[var(--smooth-accent)]" />
-                  <span className="font-semibold tabular-nums">296 Go</span>
+                  <span className="font-semibold tabular-nums">{diskFreeGo ?? '···'}</span>
                 </button>
               )}
             </div>
@@ -241,7 +270,13 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
             ) : (
               <Volume2 className="w-3.5 h-3.5 hidden sm:inline" />
             )}
-            <BatteryFull className="w-4 h-4 hidden sm:inline" />
+            {battery?.charging ? (
+              <BatteryCharging className="w-4 h-4 hidden sm:inline text-[var(--smooth-accent)]" />
+            ) : battery && battery.level <= 20 ? (
+              <BatteryLow className="w-4 h-4 hidden sm:inline text-red-400" />
+            ) : (
+              <BatteryFull className="w-4 h-4 hidden sm:inline" />
+            )}
           </button>
 
           <button

@@ -22,7 +22,7 @@ jobs:
       - name: Build renderer + main bundle + installer/portable
         run: npm run app:build
 
-      - name: Publish the exe files to the GitHub release
+      - name: Publish the exe files + README to the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -31,4 +31,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             "release/HomGuyma-Setup-$v.exe" \
             "release/HomGuyma-$v-portable.exe" \
+            "README.md#Documentation (README)" \
             --verify-tag --title "HomGuyma $v" --generate-notes

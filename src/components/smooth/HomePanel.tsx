@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
 import {
+  BatteryCharging,
+  BatteryFull,
+  BatteryLow,
   Bell,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
   Circle,
   CircleCheck,
+  Cpu,
   FileText,
+  HardDrive,
   KeyRound,
   Link2,
+  MemoryStick,
+  Monitor,
+  Network,
   Pause,
   Pin,
   Play,
@@ -35,6 +43,13 @@ import { SMOOTH_ASSETS, SMOOTH_TRACKS } from '../../data/smoothData';
 import { SpatialImage } from '../ui/SpatialImage';
 import { formatDuration } from '../../utils/formatters';
 import {
+  formatBytesGo,
+  formatSpeed,
+  formatUptime,
+  type BatteryInfo,
+  type SystemSnapshot,
+} from '../../utils/systemInfo';
+import {
   getNotificationIcon,
   NOTIFICATION_ACCENT_HEX,
 } from './IncomingNotifications';
@@ -48,6 +63,8 @@ interface HomePanelProps {
   todos: SmoothTodo[];
   notifications: SmoothNotification[];
   events: SmoothAgendaEvent[];
+  system?: SystemSnapshot | null;
+  battery?: BatteryInfo | null;
   trackIndex: number;
   isPlaying: boolean;
   elapsedSec: number;
@@ -95,6 +112,8 @@ export const HomePanel: React.FC<HomePanelProps> = ({
   todos,
   notifications,
   events,
+  system,
+  battery,
   trackIndex,
   isPlaying,
   elapsedSec,
@@ -365,12 +384,13 @@ export const HomePanel: React.FC<HomePanelProps> = ({
         </div>
       )}
 
-      {/* Segmented Tabs: Réserve | À faire | Notifications */}
-      <div className="smooth-well rounded-[12px] p-1 grid grid-cols-3 gap-1">
+      {/* Segmented Tabs: Réserve | À faire | Notifications | Système */}
+      <div className="smooth-well rounded-[12px] p-1 grid grid-cols-4 gap-1">
         {([
           { id: 'stash' as HomeTab, label: 'Réserve', count: null },
           { id: 'todo' as HomeTab, label: 'À faire', count: openTodoCount },
           { id: 'notifications' as HomeTab, label: 'Alertes', count: unreadNotifCount || notifications.length },
+          { id: 'system' as HomeTab, label: 'Système', count: null },
         ]).map((item) => {
           const active = tab === item.id;
           return (
@@ -638,6 +658,177 @@ export const HomePanel: React.FC<HomePanelProps> = ({
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {tab === 'system' && (
+          <div className="grid grid-cols-2 gap-2">
+            {/* CPU (real) */}
+            <div className="smooth-card rounded-[14px] p-2.5 flex flex-col gap-1.5 col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold smooth-text">
+                  <Cpu className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                  <span>Processeur</span>
+                </span>
+                <span className="text-[15px] font-semibold smooth-text tabular-nums">
+                  {system?.cpu.usagePercent !== undefined && system?.cpu.usagePercent !== null
+                    ? `${system.cpu.usagePercent}%`
+                    : '···'}
+                </span>
+              </div>
+              <svg width="100%" height="34" viewBox="0 0 320 34" preserveAspectRatio="none" aria-hidden="true">
+                <polyline
+                  fill="none"
+                  stroke="var(--smooth-accent)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={
+                    system?.cpuHistory && system.cpuHistory.length > 1
+                      ? system.cpuHistory
+                          .map((val, idx) => {
+                            const x = (idx / (system.cpuHistory.length - 1)) * 320;
+                            const y = 32 - ((Math.max(0, Math.min(100, val)) - 2) / 96) * 30;
+                            return `${x.toFixed(1)},${y.toFixed(1)}`;
+                          })
+                          .join(' ')
+                      : '0,32 320,32'
+                  }
+                />
+              </svg>
+              <div className="text-[10.5px] smooth-dim truncate">
+                {system
+                  ? `${system.cpu.cores} cœurs · ${formatSpeed(system.cpu.speedMhz)} · ${system.cpu.model}`
+                  : 'Connexion à la télémétrie locale…'}
+              </div>
+            </div>
+
+            {/* RAM (real) */}
+            <div className="smooth-card rounded-[14px] p-2.5 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold smooth-text">
+                  <MemoryStick className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                  <span>Mémoire</span>
+                </span>
+                <span className="text-[12.5px] font-semibold smooth-text tabular-nums">
+                  {system ? `${system.memory.usedPercent}%` : '···'}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full smooth-track overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${system?.memory.usedPercent ?? 0}%`,
+                    backgroundColor: 'var(--smooth-accent)',
+                  }}
+                />
+              </div>
+              <div className="text-[10.5px] smooth-dim tabular-nums truncate">
+                {system
+                  ? `${formatBytesGo(system.memory.totalBytes - system.memory.freeBytes)} utilisées · ${formatBytesGo(system.memory.totalBytes, 0)}`
+                  : '—'}
+              </div>
+            </div>
+
+            {/* Disk (real) */}
+            <div className="smooth-card rounded-[14px] p-2.5 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold smooth-text">
+                  <HardDrive className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                  <span>Disque</span>
+                </span>
+                <span className="text-[12.5px] font-semibold smooth-text tabular-nums">
+                  {system?.disk ? `${system.disk.usedPercent}%` : '···'}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full smooth-track overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${system?.disk?.usedPercent ?? 0}%`,
+                    backgroundColor: 'var(--smooth-accent)',
+                  }}
+                />
+              </div>
+              <div className="text-[10.5px] smooth-dim tabular-nums truncate">
+                {system?.disk
+                  ? `${formatBytesGo(system.disk.freeBytes, 0)} libres · ${formatBytesGo(system.disk.totalBytes, 0)}`
+                  : 'Volume non détecté'}
+              </div>
+            </div>
+
+            {/* Network (real) */}
+            <div className="smooth-card rounded-[14px] p-2.5 flex flex-col gap-1.5 col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold smooth-text">
+                  <Network className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                  <span>Réseau local</span>
+                </span>
+                <span className="text-[10.5px] smooth-faint tabular-nums">
+                  {system ? `${system.network.interfaces.length} interface(s)` : '—'}
+                </span>
+              </div>
+              <div className="text-[10.5px] smooth-dim tabular-nums truncate">
+                {system?.network.primary
+                  ? `${system.network.primary.name} · IP ${system.network.primary.ipv4 || '—'}`
+                  : 'Aucune interface active'}
+              </div>
+              <div className="text-[10.5px] smooth-faint truncate">
+                {system ? `Poste : ${system.hostname}` : '—'}
+              </div>
+            </div>
+
+            {/* Battery (real when exposed) */}
+            <div className="smooth-card rounded-[14px] p-2.5 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold smooth-text">
+                  {battery?.charging ? (
+                    <BatteryCharging className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                  ) : battery && battery.level <= 20 ? (
+                    <BatteryLow className="w-3.5 h-3.5 text-red-400" />
+                  ) : (
+                    <BatteryFull className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                  )}
+                  <span>Batterie</span>
+                </span>
+                <span className="text-[12.5px] font-semibold smooth-text tabular-nums">
+                  {battery ? `${battery.level}%` : '···'}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full smooth-track overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${battery?.level ?? 0}%`,
+                    backgroundColor: battery && battery.level <= 20 ? '#f87171' : 'var(--smooth-accent)',
+                  }}
+                />
+              </div>
+              <div className="text-[10.5px] smooth-dim truncate">
+                {battery
+                  ? battery.charging
+                    ? 'Charge en cours'
+                    : 'Sur batterie'
+                  : 'Non exposée par ce poste'}
+              </div>
+            </div>
+
+            {/* OS / session (real) */}
+            <div className="smooth-card rounded-[14px] p-2.5 flex flex-col gap-1.5">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold smooth-text">
+                <Monitor className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
+                <span>Session</span>
+              </div>
+              <div className="text-[10.5px] smooth-dim tabular-nums truncate">
+                {system ? `${system.platformLabel} ${system.arch} · ${system.osRelease}` : '—'}
+              </div>
+              <div className="text-[10.5px] smooth-dim truncate">
+                {system ? `Allumé depuis ${formatUptime(system.uptimeSec)}` : '—'}
+              </div>
+              <div className="text-[10.5px] smooth-faint truncate">
+                {system?.user ? `Utilisateur : ${system.user.name}` : 'Utilisateur inconnu'}
+              </div>
+            </div>
           </div>
         )}
       </div>

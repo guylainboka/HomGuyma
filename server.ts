@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { homguyDb } from './server/database.ts';
+import { getSystemSnapshot, startSystemTelemetry } from './server/system.ts';
 
 // Directory of this module, safe in ESM (tsx dev) and in the esbuild CJS bundle.
 function moduleDir(): string {
@@ -41,6 +42,16 @@ async function startServer(options: ServerOptions = {}): Promise<RunningServer> 
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10mb' }));
+
+  // Real host telemetry for the desktop widgets (CPU, RAM, disk, network, user).
+  startSystemTelemetry();
+  app.get('/api/system', async (_req, res) => {
+    try {
+      res.json(await getSystemSnapshot());
+    } catch {
+      res.status(500).json({ error: 'Impossible de lire les informations système.' });
+    }
+  });
 
   // Local SQLite REST API (same-origin, zero cloud dependencies)
   app.get('/api/db/state', (_req, res) => {

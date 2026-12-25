@@ -2,7 +2,7 @@
   "name": "homguyma",
   "productName": "HomGuyma",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Studio interactif de personnalisation Windows avec barre des menus macOS, widgets spatiaux et profils de bureau.",
   "type": "module",
   "main": "dist-electron/main.cjs",

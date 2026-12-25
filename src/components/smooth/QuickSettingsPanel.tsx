@@ -1,7 +1,9 @@
 import React from 'react';
 import {
   Accessibility,
+  BatteryCharging,
   BatteryFull,
+  BatteryLow,
   BellOff,
   Bluetooth,
   Camera,
@@ -22,12 +24,15 @@ import {
   Wifi,
 } from 'lucide-react';
 import { SmoothConfig } from '../../types/smooth';
+import type { BatteryInfo, SystemSnapshot } from '../../utils/systemInfo';
 
 interface QuickSettingsPanelProps {
   config: SmoothConfig;
   wallpaperTitle: string;
   wallpaperThumb: string;
   wallpaperObjectPosition?: string;
+  battery?: BatteryInfo | null;
+  system?: SystemSnapshot | null;
   onUpdate: (patch: Partial<SmoothConfig>) => void;
   onOpenSettings: () => void;
   onOpenWallpapers: () => void;
@@ -41,6 +46,8 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
   wallpaperTitle,
   wallpaperThumb,
   wallpaperObjectPosition,
+  battery,
+  system,
   onUpdate,
   onOpenSettings,
   onOpenWallpapers,
@@ -94,7 +101,7 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
             <div className="min-w-0">
               <div className="text-[12.5px] font-semibold smooth-text leading-tight truncate">Wi-Fi</div>
               <div className="text-[10.5px] smooth-dim truncate">
-                {config.wifiOn ? 'Lighthouse' : 'Désactivé'}
+                {config.wifiOn ? system?.network.primary?.name || system?.hostname || 'Réseau local' : 'Désactivé'}
               </div>
             </div>
           </div>
@@ -319,7 +326,7 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
         </button>
       </div>
 
-      {/* Footer: Battery + Action Icons */}
+      {/* Footer: Battery (real when exposed) + Action Icons */}
       <div className="flex items-center justify-between pt-1 px-1">
         <button
           type="button"
@@ -327,8 +334,18 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
           className="inline-flex items-center gap-2 text-[12px] smooth-dim hover:smooth-text transition-colors cursor-pointer tabular-nums"
           title="Afficher la météo"
         >
-          <BatteryFull className="w-4 h-4" />
-          <span>78% · 5h 12m</span>
+          {battery?.charging ? (
+            <BatteryCharging className="w-4 h-4" style={{ color: 'var(--smooth-accent)' }} />
+          ) : battery && battery.level <= 20 ? (
+            <BatteryLow className="w-4 h-4 text-red-400" />
+          ) : (
+            <BatteryFull className="w-4 h-4" />
+          )}
+          <span>
+            {battery
+              ? `${battery.level}%${battery.charging ? ' · en charge' : ''}`
+              : 'Batterie non exposée'}
+          </span>
         </button>
 
         <div className="flex items-center gap-1 smooth-dim">

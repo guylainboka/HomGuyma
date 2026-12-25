@@ -1,8 +1,10 @@
 import {
+  SmoothAccent,
   SmoothAgendaEvent,
   SmoothAppItem,
   SmoothConfig,
   SmoothNotification,
+  SmoothTheme,
   SmoothTodo,
   StashClipItem,
   WallpaperCategory,
@@ -24,6 +26,7 @@ export const DEFAULT_SMOOTH_CONFIG: SmoothConfig = {
   onboardingCompleted: false,
   theme: 'light',
   accent: 'violet',
+  accentCustomHex: '#6857e8',
   wallpaperId: 'windows-10-remix',
   wallpaperBlur: 0,
   wallpaperContrast: 106,
@@ -294,6 +297,112 @@ export const SMOOTH_TRACKS = [
 ];
 
 export const CPU_SPARKLINE = [38, 42, 35, 48, 39, 44, 52, 40, 36, 45, 41, 46, 39, 41];
+
+// ---------- Thèmes pro en un clic (v1.1.0) ----------
+
+export type ThemePresetId =
+  | 'midnight-pro'
+  | 'corporate-slate'
+  | 'nord-blueprint'
+  | 'aurora-emerald'
+  | 'cyber-amber'
+  | 'rose-executive'
+  | 'ocean-deep'
+  | 'studio-magenta';
+
+export interface ThemePreset {
+  id: ThemePresetId;
+  name: string;
+  desc: string;
+  theme: SmoothTheme;
+  accent: SmoothAccent;
+  wallpaperId: string;
+  glassStrength: number;
+  wallpaperPreset: WallpaperPresetId;
+}
+
+export const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'midnight-pro',
+    name: 'Midnight Pro',
+    desc: 'Verre sombre violet, profondeur cinéma',
+    theme: 'dark',
+    accent: 'violet',
+    wallpaperId: 'smooth-dark',
+    glassStrength: 0.82,
+    wallpaperPreset: 'cinema',
+  },
+  {
+    id: 'corporate-slate',
+    name: 'Corporate Slate',
+    desc: 'Clair, ardoise neutre, rendu naturel',
+    theme: 'light',
+    accent: 'slate',
+    wallpaperId: 'smooth-light',
+    glassStrength: 0.72,
+    wallpaperPreset: 'natural',
+  },
+  {
+    id: 'nord-blueprint',
+    name: 'Nord Blueprint',
+    desc: 'Cyan technique, bokeh studio',
+    theme: 'dark',
+    accent: 'cyan',
+    wallpaperId: 'tech-desk',
+    glassStrength: 0.78,
+    wallpaperPreset: 'depth',
+  },
+  {
+    id: 'aurora-emerald',
+    name: 'Aurora Émeraude',
+    desc: 'Vert néon net et éclatant',
+    theme: 'dark',
+    accent: 'emerald',
+    wallpaperId: 'ghost-neon',
+    glassStrength: 0.76,
+    wallpaperPreset: 'crisp',
+  },
+  {
+    id: 'cyber-amber',
+    name: 'Cyber Ambre',
+    desc: 'Ambre chaud, contraste profond',
+    theme: 'dark',
+    accent: 'amber',
+    wallpaperId: 'jeep-amber',
+    glassStrength: 0.8,
+    wallpaperPreset: 'cinema',
+  },
+  {
+    id: 'rose-executive',
+    name: 'Rose Exécutif',
+    desc: 'Clair élégant, rose aurore',
+    theme: 'light',
+    accent: 'rose',
+    wallpaperId: 'macos-tahoe',
+    glassStrength: 0.7,
+    wallpaperPreset: 'crisp',
+  },
+  {
+    id: 'ocean-deep',
+    name: 'Océan Profond',
+    desc: 'Bleu azur derrière verre dépoli',
+    theme: 'dark',
+    accent: 'blue',
+    wallpaperId: 'windows-10-remix',
+    glassStrength: 0.8,
+    wallpaperPreset: 'frosted',
+  },
+  {
+    id: 'studio-magenta',
+    name: 'Studio Magenta',
+    desc: 'Fuchsia créatif, ambiance scène',
+    theme: 'dark',
+    accent: 'fuchsia',
+    wallpaperId: 'money-heist',
+    glassStrength: 0.78,
+    wallpaperPreset: 'depth',
+  },
+];
 
 export const WALLPAPER_CATEGORIES: Array<{ id: WallpaperCategory; label: string }> = [
   { id: 'all', label: 'Tout' },

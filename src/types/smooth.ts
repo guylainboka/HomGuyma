@@ -1,12 +1,23 @@
 export type SmoothTheme = 'light' | 'dark';
 
-export type SmoothAccent = 'violet' | 'blue' | 'rose' | 'emerald' | 'amber';
+export type SmoothAccent =
+  | 'violet'
+  | 'blue'
+  | 'rose'
+  | 'emerald'
+  | 'amber'
+  | 'cyan'
+  | 'teal'
+  | 'orange'
+  | 'fuchsia'
+  | 'slate'
+  | 'custom';
 
 export type BarPosition = 'bottom' | 'top';
 
 export type LeftPanelMode = 'weather' | 'quick';
 
-export type HomeTab = 'stash' | 'todo' | 'notifications';
+export type HomeTab = 'stash' | 'todo' | 'notifications' | 'system';
 
 export type ClipFilter = 'all' | 'pictures' | 'texts' | 'files';
 
@@ -15,6 +26,7 @@ export type ClipKind = 'code' | 'text' | 'link' | 'file' | 'color' | 'picture';
 export type SettingsPage =
   | 'general'
   | 'look'
+  | 'themes'
   | 'wallpapers'
   | 'bar'
   | 'home'
@@ -117,6 +129,7 @@ export interface SmoothConfig {
   onboardingCompleted: boolean;
   theme: SmoothTheme;
   accent: SmoothAccent;
+  accentCustomHex: string; // used when accent === 'custom'
   wallpaperId: string;
   wallpaperBlur: number; // 0 - 24 px Gaussian blur
   wallpaperContrast: number; // 85 - 130 %

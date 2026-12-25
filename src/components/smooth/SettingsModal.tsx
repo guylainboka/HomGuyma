@@ -38,8 +38,10 @@ import {
 } from '../../types/smooth';
 import {
   SMOOTH_ASSETS,
+  THEME_PRESETS,
   WALLPAPER_CATEGORIES,
   WALLPAPER_PRESETS,
+  type ThemePresetId,
 } from '../../data/smoothData';
 import { SmoothLogoMark } from './AppIcons';
 
@@ -52,6 +54,7 @@ interface SettingsModalProps {
   dbInfo: LocalDbInfo | null;
   onUpdate: (patch: Partial<SmoothConfig>) => void;
   onSelectWallpaper: (id: string) => void;
+  onApplyThemePreset: (id: ThemePresetId) => void;
   onCycleWallpaper: () => void;
   onRandomWallpaper: () => void;
   onUploadWallpaper: (file: File) => void;
@@ -76,6 +79,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'general', label: 'Général', icon: Settings },
   { id: 'look', label: 'Apparence', icon: Palette },
+  { id: 'themes', label: 'Thèmes', icon: Sparkles },
   { id: 'wallpapers', label: 'Fonds d’écran', icon: ImageIcon },
   { id: 'bar', label: 'Barre d’îlots', icon: LayoutPanelTop },
   { id: 'home', label: 'Panneau d’accueil', icon: Home },
@@ -88,9 +92,14 @@ const NAV_ITEMS: Array<{
 const ACCENTS: Array<{ id: SmoothAccent; label: string; color: string }> = [
   { id: 'violet', label: 'Violet Smooth', color: '#7b68ee' },
   { id: 'blue', label: 'Bleu azur', color: '#2563eb' },
+  { id: 'cyan', label: 'Cyan technique', color: '#0e7490' },
+  { id: 'teal', label: 'Turquoise pro', color: '#0d9488' },
   { id: 'rose', label: 'Rose aurore', color: '#d9467e' },
+  { id: 'fuchsia', label: 'Magenta studio', color: '#c026d3' },
   { id: 'emerald', label: 'Vert sauge', color: '#16a34a' },
   { id: 'amber', label: 'Ambre doux', color: '#d97706' },
+  { id: 'orange', label: 'Orangé vif', color: '#ea580c' },
+  { id: 'slate', label: 'Ardoise neutre', color: '#475569' },
 ];
 
 const SwitchRow: React.FC<{
@@ -133,6 +142,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   dbInfo,
   onUpdate,
   onSelectWallpaper,
+  onApplyThemePreset,
   onCycleWallpaper,
   onRandomWallpaper,
   onUploadWallpaper,
@@ -385,6 +395,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         />
                       );
                     })}
+                    {/* Custom accent: swatch + native color picker overlay */}
+                    <div className="relative w-6 h-6 shrink-0">
+                      <button
+                        type="button"
+                        title="Couleur personnalisée"
+                        aria-label="Couleur personnalisée"
+                        onClick={() => onUpdate({ accent: 'custom' })}
+                        style={{ backgroundColor: config.accentCustomHex }}
+                        className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+                          config.accent === 'custom'
+                            ? 'ring-2 ring-[var(--smooth-text)] ring-offset-2 ring-offset-transparent scale-110'
+                            : 'hover:scale-105'
+                        }`}
+                      />
+                      <input
+                        type="color"
+                        value={config.accentCustomHex}
+                        aria-label="Choisir une couleur personnalisée"
+                        onChange={(e) =>
+                          onUpdate({ accent: 'custom', accentCustomHex: e.target.value })
+                        }
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -452,6 +486,86 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <ChevronRight className="w-4 h-4 smooth-faint shrink-0" />
                 </button>
+              </>
+            )}
+
+            {page === 'themes' && (
+              <>
+                <div className="smooth-card rounded-[16px] px-4 py-3.5">
+                  <div className="text-[13.5px] font-semibold smooth-text">Thèmes professionnels</div>
+                  <div className="text-[12px] smooth-dim mt-0.5">
+                    Un clic applique l’ambiance complète : thème, couleur d’accent, fond d’écran,
+                    opacité du verre et réglages d’image.
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  {THEME_PRESETS.map((preset) => {
+                    const wp = allWallpapers.find((w) => w.id === preset.wallpaperId);
+                    const thumb =
+                      !wp || wp.id === 'auto'
+                        ? preset.theme === 'dark'
+                          ? SMOOTH_ASSETS.wallpaperDark
+                          : SMOOTH_ASSETS.wallpaperLight
+                        : wp.src;
+                    const accentColor =
+                      preset.accent === 'custom'
+                        ? config.accentCustomHex
+                        : ACCENTS.find((a) => a.id === preset.accent)?.color || '#888';
+                    const active =
+                      config.theme === preset.theme &&
+                      config.accent === preset.accent &&
+                      config.wallpaperId === preset.wallpaperId;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => onApplyThemePreset(preset.id)}
+                        className={`smooth-card rounded-[16px] p-2.5 flex items-center gap-3 text-left transition-colors cursor-pointer hover:bg-[var(--smooth-card-hover)] ${
+                          active ? 'ring-1 ring-[var(--smooth-accent)]' : ''
+                        }`}
+                      >
+                        <div className="relative w-16 h-11 rounded-[10px] overflow-hidden shrink-0 border border-[var(--smooth-line)]">
+                          <img
+                            src={thumb}
+                            alt={preset.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                            style={{ objectPosition: wp?.objectPosition || 'center' }}
+                          />
+                          <span
+                            className="absolute bottom-1 left-1 w-3.5 h-3.5 rounded-full border border-white/60"
+                            style={{ backgroundColor: accentColor }}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[13px] font-semibold smooth-text truncate flex items-center gap-1.5">
+                            <span className="truncate">{preset.name}</span>
+                            {active && <Check className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--smooth-accent)' }} />}
+                          </div>
+                          <div className="text-[11.5px] smooth-dim truncate">{preset.desc}</div>
+                          <div className="text-[10.5px] smooth-faint mt-0.5">
+                            {preset.theme === 'dark' ? 'Sombre' : 'Clair'} · verre {Math.round(preset.glassStrength * 100)}%
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="smooth-card rounded-[16px] px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold smooth-text">Réglage manuel complet</div>
+                    <div className="text-[11.5px] smooth-dim">Couleur exacte, filtres du fond, opacité du verre</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPage('look')}
+                    className="px-3 py-1.5 rounded-full smooth-well hover:bg-[var(--smooth-card-hover)] text-[12px] font-semibold smooth-text cursor-pointer whitespace-nowrap"
+                  >
+                    Ouvrir l’apparence
+                  </button>
+                </div>
               </>
             )}
 
