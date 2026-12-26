@@ -54,7 +54,7 @@ features = [
 debug = 0
 
 [profile.release]
-lto = "fat"
+lto = "thin"
 codegen-units = 1
 opt-level = "s"
 panic = "unwind"
