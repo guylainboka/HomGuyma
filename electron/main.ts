@@ -315,11 +315,16 @@ async function runSmokeTest(port: number): Promise<void> {
       // Real registration on Windows (packaged build only): turn the entry on, read it
       // back, turn it off, then restore exactly the state found before the test.
       const previousChoice = launchStore?.read() ?? null;
+      // Windows does not always report the entry under openAtLogin when the registered
+      // file is not the running executable (portable build): either flag means registered.
+      const registered = (s: { openAtLogin?: boolean | null; executableWillLaunchAtLogin?: boolean | null } | null | undefined) =>
+        Boolean(s?.openAtLogin || s?.executableWillLaunchAtLogin);
+      const wasRegistered = registered(status);
       const on = (await request(port, 'PUT', '/api/app/launcher', { openAtLogin: true })).json as LauncherStatus | null;
       const off = (await request(port, 'PUT', '/api/app/launcher', { openAtLogin: false })).json as LauncherStatus | null;
-      await request(port, 'PUT', '/api/app/launcher', { openAtLogin: Boolean(status.openAtLogin) });
+      await request(port, 'PUT', '/api/app/launcher', { openAtLogin: wasRegistered });
       launchStore?.write(previousChoice);
-      if (!on?.openAtLogin || !on?.executableWillLaunchAtLogin || off?.openAtLogin !== false) {
+      if (!registered(on) || registered(off)) {
         throw new Error(`start with Windows registration ${JSON.stringify({ on, off })}`);
       }
       step('autostart-register-unregister');

@@ -47,9 +47,13 @@ jobs:
           $exe = Get-ChildItem -Path release -Filter "HomGuyma-*-portable.exe" | Select-Object -First 1
           if (-not $exe) { throw "Exécutable portable introuvable dans release/" }
           Write-Host "Test de $([IO.Path]::GetFileName($exe.FullName))"
-          $process = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test" -PassThru -Wait
+          # No -Wait here: it would also wait for the applications the smoke test really
+          # launches (children of the exe) and the job would run into its timeout.
+          $process = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test" -PassThru
+          if (-not $process.WaitForExit(180000)) { $process.Kill(); throw "Test de fumée : délai de 3 minutes dépassé" }
           if (Test-Path smoke-report.json) { Get-Content smoke-report.json }
           if ($process.ExitCode -ne 0) { throw "Échec du test de fumée (code $($process.ExitCode))" }
+          Get-Process notepad, calc, mspaint -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
 
       - name: Artefacts du build (.exe)
         uses: actions/upload-artifact@v4

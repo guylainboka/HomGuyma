@@ -78,7 +78,10 @@ export function applyLaunchPreference(store: LaunchPreferenceStore): LauncherSta
   if (!status.supported) return status;
   const stored = store.read();
   const wanted = stored === null ? status.mode === 'installed' : stored;
-  if (wanted !== status.openAtLogin) return setLaunchAtLogin(wanted);
+  // Windows does not always report the entry back under openAtLogin (portable build: the
+  // registered file is not the running executable). Either flag means "registered".
+  const registered = Boolean(status.openAtLogin || status.executableWillLaunchAtLogin);
+  if (wanted !== registered) return setLaunchAtLogin(wanted);
   return status;
 }
 
