@@ -40,7 +40,7 @@ jobs:
           if (-not (Test-Path $daemon)) { throw "homguyma-daemon.exe introuvable" }
           $sz = (Get-Item $exe).Length + (Get-Item $daemon).Length
           Write-Host "exe: $((Get-Item $exe).Length) octets, daemon: $((Get-Item $daemon).Length) octets"
-          if ($sz -lt 200_000) { throw "exe vides ou cassés" }
+          if ($sz -lt 200000) { throw "exe vides ou cassés" }
           & $exe --version | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "--version a échoué" }
           & $exe --restore | Out-Null
