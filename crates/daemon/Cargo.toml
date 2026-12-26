@@ -1,0 +1,16 @@
+[package]
+name = "homguyma-daemon"
+description = "HomGuyma : le service Windows qui démarre la coque dans chaque session utilisateur"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "homguyma-daemon"
+path = "src/main.rs"
+
+[dependencies]
+windows.workspace = true
+windows-core.workspace = true

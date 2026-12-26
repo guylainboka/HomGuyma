@@ -1,24 +1,2 @@
-# Dependencies
-node_modules/
-
-# Build outputs
-dist/
-dist-electron/
-release/
-
-# Runtime data (SQLite, wallpapers — recreated automatically)
-data/
-
-# Environment / secrets
-.env
-
-# Logs
-*.log
-
-# OS junk
-.DS_Store
-Thumbs.db
-
-# Crash dumps written next to the sources by a debug run
-core
-core.[0-9]*
+target/
+*.exe

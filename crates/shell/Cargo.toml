@@ -1,0 +1,23 @@
+[package]
+name = "homguyma-shell"
+description = "HomGuyma : la coque — barre d'îlots de verre, menu Démarrer, réglages rapides"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "homguyma"
+path = "src/main.rs"
+
+[dependencies]
+homguyma-core.workspace = true
+homguyma-compose.workspace = true
+homguyma-platform.workspace = true
+serde_json.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+
+[dev-dependencies]
+windows-numerics.workspace = true

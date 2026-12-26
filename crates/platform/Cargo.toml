@@ -1,0 +1,16 @@
+[package]
+name = "homguyma-platform"
+description = "Tout ce que la coque HomGuyma demande à Windows, un module par fonction"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+homguyma-core.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+
+[dev-dependencies]
+windows-collections = "0.3"

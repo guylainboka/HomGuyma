@@ -1,0 +1,14 @@
+[package]
+name = "homguyma-compose"
+description = "Verre, ombres, texte et images sur le compositor Windows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+homguyma-core.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+windows-numerics = "0.3"

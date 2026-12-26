@@ -1,7 +1,4 @@
 # HomGuyma — build Windows automatique (GitHub Actions, windows-latest).
-#   - push sur main, pull request ou lancement manuel : types, build des deux .exe,
-#     test de fumée du vrai exécutable portable, puis artefacts téléchargeables ;
-#   - tag v* (ex. v1.2.0) : le même build, puis publication des .exe dans la release.
 name: release
 on:
   push:
@@ -18,61 +15,40 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 22
-
-      - run: npm ci
-
-      - name: Vérification des types (tsc)
-        run: npm run lint
-
-      - name: Build (renderer + processus principal + installateur et portable)
-        run: npm run app:build
-
-      # Boot réel du .exe portable : fenêtre, API locale, persistance des accents,
-      # "fermer" = fenêtre masquée + application résidente, inscription/désinscription
-      # réelle du démarrage automatique (HKCU\...\Run), lancement d'une vraie application.
-      - name: Test de fumée — vrai démarrage du .exe portable
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests purs
+        run: cargo test -p homguyma-core
+      - name: Compilation vérifiée du workspace complet
+        run: cargo check --workspace
+      - name: Build release des deux exe
+        run: cargo build --release
+      - name: Test de fumée — le vrai homguyma.exe
         shell: pwsh
-        env:
-          HOMGUYMA_SMOKE_OUTPUT: ${{ github.workspace }}\smoke-report.json
-          HOMGUYMA_SMOKE_SCREENSHOTS: ${{ github.workspace }}\smoke-screenshots
-          HOMGUYMA_SMOKE_LAUNCH: "1"
         run: |
-          $exe = Get-ChildItem -Path release -Filter "HomGuyma-*-portable.exe" | Select-Object -First 1
-          if (-not $exe) { throw "Exécutable portable introuvable dans release/" }
-          Write-Host "Test de $([IO.Path]::GetFileName($exe.FullName))"
-          # No -Wait here: it would also wait for the applications the smoke test really
-          # launches (children of the exe) and the job would run into its timeout.
-          $process = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test" -PassThru
-          if (-not $process.WaitForExit(180000)) { $process.Kill(); throw "Test de fumée : délai de 3 minutes dépassé" }
-          if (Test-Path smoke-report.json) { Get-Content smoke-report.json }
-          if ($process.ExitCode -ne 0) { throw "Échec du test de fumée (code $($process.ExitCode))" }
-          Get-Process notepad, calc, mspaint -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
-
-      - name: Artefacts du build (.exe)
+          $exe = "target\release\homguyma.exe"
+          if (-not (Test-Path $exe)) { throw "homguyma.exe introuvable" }
+          $out = & $exe --version 2>&1
+          Write-Host "version: $out"
+          if ("$out" -notmatch "HomGuyma") { throw "mauvaise réponse --version : $out" }
+          & $exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "--help a échoué" }
+          & $exe --restore
+          if ($LASTEXITCODE -ne 0) { throw "--restore a échoué" }
+          Write-Host "smoke: OK"
+      - name: Artefacts du build
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && 'homguyma-release' || 'homguyma-build' }}
+          name: homguyma-build
           path: |
-            release/HomGuyma-Setup-*.exe
-            release/HomGuyma-*-portable.exe
+            target/release/homguyma.exe
+            target/release/homguyma-daemon.exe
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Artefacts du test de fumée (rapport + captures)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-report
-          path: |
-            smoke-report.json
-            smoke-screenshots/*.png
           retention-days: 14
 
   release:
@@ -81,19 +57,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/download-artifact@v4
         with:
           name: homguyma-release
           path: release
-
-      - name: Publier les .exe dans la release GitHub
+      - name: Publier les exe dans la release GitHub
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \
-            "release/HomGuyma-Setup-$v.exe" \
-            "release/HomGuyma-$v-portable.exe" \
+            "release/homguyma.exe" \
+            "release/homguyma-daemon.exe" \
             "README.md#Documentation (README)" \
             --verify-tag --title "HomGuyma $v" --generate-notes
