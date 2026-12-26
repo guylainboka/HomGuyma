@@ -235,9 +235,9 @@ pub fn region(input: isize, boxes: &[(i32, i32, i32, i32, i32)]) {
         SetWindowRgn(hwnd(input), Some(all), false);
     }
 }
-/// Montrer la fenêtre qui peint (elle est créée invisible).
-pub fn visible(h: isize) -> bool {
-    unsafe { ShowWindow(hwnd(h), SW_SHOWNOACTIVATE).as_bool() }
+/// Montrer la fenêtre qui peint ou celle qui reçoit (elles sont créées invisibles).
+pub fn visible(h: isize, on: bool) {
+    unsafe { let _ = ShowWindow(hwnd(h), if on { SW_SHOWNOACTIVATE } else { SW_HIDE }); }
 }
 pub fn destroy(h: isize) {
     unsafe {

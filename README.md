@@ -68,10 +68,16 @@ cargo test -p homguyma-core    # les tests purs, sur n'importe quelle machine
 Windows 10 (19041+) et 11 x64. Le flou acrylique réel est actif sur Windows 11 ; sur
 Windows 10, le verre est teinté — honnête, pas de fausse transparence.
 
-## Installation
+## Installation — juste un double-clic
 
-```powershell
-homguyma.exe --install                  # %LOCALAPPDATA%\Programs\HomGuyma + raccourci
+Téléchargez `homguyma.exe` depuis la release et **double-cliquez** : la coque s'ouvre
+immédiatement à côté de la barre Windows (mode essai, rien n'est caché). Rien à installer,
+rien à exécuter d'autre — pas de PowerShell, pas de script, pas de ligne de commande.
+
+Pour la garder après un redémarrage :
+
+```text
+homguyma.exe --install                  # copie dans %LOCALAPPDATA%\Programs\HomGuyma + raccourci
 homguyma-daemon.exe --install-service   # (admin) service qui démarre avec la machine
 ```
 

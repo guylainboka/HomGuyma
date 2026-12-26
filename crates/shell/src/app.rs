@@ -18,6 +18,7 @@ use windows::core::Interface;
 
 /// La coque d'un écran : une paire de fenêtres et sa couche de peinture.
 struct Screen {
+    show: isize,
     input: isize,
     /// La couche où la barre et les panneaux sont peints.
     layer: homguyma_compose::Layer,
@@ -70,6 +71,22 @@ pub fn report(m: Msg) {
 
 /// Démarrer la coque. `trial` : à côté de la taskbar de Windows, sans rien cacher.
 pub fn start(trial: bool) -> Result<()> {
+    // Le secret du compositeur : sans DispatcherQueue sur ce thread, les visuels WinRT
+    // ne sont jamais présentés — la fenêtre reste invisible pour toujours. C'est la
+    // première chose que fait smooth, avant tout le reste.
+    unsafe {
+        use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_SINGLETHREADED};
+        RoInitialize(RO_INIT_SINGLETHREADED)?;
+    }
+    unsafe {
+        use windows::Win32::System::WinRT::{CreateDispatcherQueueController, DispatcherQueueOptions, DQTYPE_THREAD_CURRENT, DQTAT_COM_STA};
+        let _queue = CreateDispatcherQueueController(DispatcherQueueOptions { dwSize: std::mem::size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA })?;
+    }
+    // Les glisser-déposer sur la barre ont besoin d'OLE.
+    unsafe {
+        windows::Win32::System::Ole::OleInitialize(None)?;
+    }
+
     win::register()?;
     let gfx = Gfx::new()?;
     let config = Config::load(&util::data_dir());
@@ -86,13 +103,12 @@ pub fn start(trial: bool) -> Result<()> {
             use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
             let interop: ICompositorDesktopInterop = gfx.compositor.cast::<ICompositorDesktopInterop>()?;
             let target = interop.CreateDesktopWindowTarget(homguyma_platform::util::hwnd(show), false)?;
-            let _ = win::visible(show);
             target
         };
         let layer = gfx.layer()?;
         target.SetRoot(&layer.visual)?;
         let strip = (!trial && st.config.replace_taskbar).then(|| taskbar::Strip::new(input, win::STRIP));
-        screens.push(Screen { input, layer, strip, w: m.w as f32, h: m.h as f32 });
+        screens.push(Screen { show, input, layer, strip, w: m.w as f32, h: m.h as f32 });
     }
 
     let mut app = App { gfx: gfx.clone(), st, screens, host, sampler: stats::Sampler::default(), spots: vec![], toasts: vec![], last_stats: Instant::now(), last_clock: Instant::now() };
@@ -114,8 +130,15 @@ pub fn start(trial: bool) -> Result<()> {
     app.services();
 
     app.paint();
+    // Montrer les deux fenêtres de chaque écran : celle qui peint et celle qui reçoit les
+    // clics. C'est après la première peinture que smooth montre les siennes, pour que la
+    // barre apparaisse déjà constituée.
+    for screen in app.screens.iter() {
+        win::visible(screen.show, true);
+        win::visible(screen.input, true);
+    }
     let mut m = MSG::default();
-    while unsafe { GetMessageW(&mut m, None, 0, 0).as_bool() } {
+    while unsafe { GetMessageW(&mut m, None, 0, 0) }.as_bool() {
         unsafe {
             let _ = TranslateMessage(&m);
             let _ = DispatchMessageW(&m);
