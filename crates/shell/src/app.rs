@@ -18,11 +18,12 @@ use windows::core::Interface;
 
 /// La coque d'un écran : une paire de fenêtres et sa couche de peinture.
 struct Screen {
-    show: isize,
     input: isize,
     /// La couche où la barre et les panneaux sont peints.
     layer: homguyma_compose::Layer,
     /// La bande réservée pour que les fenêtres maximisées ne passent pas sous la barre.
+    /// Gardée vivante : sa destruction retire la bande de l'écran.
+    #[allow(dead_code)]
     strip: Option<taskbar::Strip>,
     w: f32,
     h: f32,
@@ -84,14 +85,14 @@ pub fn start(trial: bool) -> Result<()> {
         let target = unsafe {
             use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
             let interop: ICompositorDesktopInterop = gfx.compositor.cast::<ICompositorDesktopInterop>()?;
-            interop.CreateDesktopWindowTarget(homguyma_platform::util::hwnd(show), false)?
+            let target = interop.CreateDesktopWindowTarget(homguyma_platform::util::hwnd(show), false)?;
+            let _ = win::visible(show);
+            target
         };
         let layer = gfx.layer()?;
-        unsafe {
-            target.SetRoot(&layer.visual)?;
-        }
+        target.SetRoot(&layer.visual)?;
         let strip = (!trial && st.config.replace_taskbar).then(|| taskbar::Strip::new(input, win::STRIP));
-        screens.push(Screen { show, input, layer, strip, w: m.w as f32, h: m.h as f32 });
+        screens.push(Screen { input, layer, strip, w: m.w as f32, h: m.h as f32 });
     }
 
     let mut app = App { gfx: gfx.clone(), st, screens, host, sampler: stats::Sampler::default(), spots: vec![], toasts: vec![], last_stats: Instant::now(), last_clock: Instant::now() };
@@ -113,13 +114,13 @@ pub fn start(trial: bool) -> Result<()> {
     app.services();
 
     app.paint();
-    unsafe {
-        let mut m = MSG::default();
-        while GetMessageW(&mut m, None, 0, 0).as_bool() {
-            TranslateMessage(&m);
-            DispatchMessageW(&m);
-            app.step();
+    let mut m = MSG::default();
+    while unsafe { GetMessageW(&mut m, None, 0, 0).as_bool() } {
+        unsafe {
+            let _ = TranslateMessage(&m);
+            let _ = DispatchMessageW(&m);
         }
+        app.step();
     }
     // La sortie propre : tout rendre.
     taskbar::give_back(Duration::from_secs(2));
@@ -133,6 +134,16 @@ impl App {
         wins::watch(std::sync::Arc::new(|_| report(Msg::Windows)));
         apps::watch(std::sync::Arc::new(|_| report(Msg::AppsChanged)));
 
+        // Les compteurs système, échantillonnés toutes les 2 secondes : chaque lecture est
+        // réelle, tirée des API Windows, jamais inventée.
+        std::thread::spawn(move || {
+            let mut sampler = stats::Sampler::default();
+            loop {
+                report(Msg::Stats(sampler.sample()));
+                std::thread::sleep(Duration::from_secs(2));
+            }
+        });
+
         std::thread::spawn(|| loop {
             let n = net::read();
             report(Msg::Net(n));
@@ -142,9 +153,6 @@ impl App {
             let a = audio::read();
             report(Msg::Audio(a));
             std::thread::sleep(Duration::from_secs(5));
-        });
-        std::thread::spawn(|| loop {
-            std::thread::sleep(Duration::from_secs(3600));
         });
     }
 
@@ -314,7 +322,7 @@ impl App {
                     self.st.pushed_recent(id);
                 }
             }
-            Action::ClosePanel | Action::Escape => {
+            Action::ClosePanel => {
                 self.st.shown = Shown::Nothing;
                 self.st.query.clear();
             }
@@ -333,7 +341,6 @@ impl App {
                     tray::click(icon, tray::Click::Left, x, y);
                 }
             }
-            Action::Pin(_) | Action::Search | Action::Nothing => {}
         }
         self.paint();
     }
@@ -361,9 +368,6 @@ impl App {
                 };
                 power::set_mode(next);
             }
-            // Wi-Fi, Bluetooth, lumière nocturne, focus : sans permission certaine, on n'affiche
-            // rien de faux — ces tuiles restent informatives tant que la permission manque.
-            _ => {}
         }
     }
 
@@ -404,13 +408,14 @@ impl App {
                 let _ = self.gfx.recover();
             }
         }
-        // Le hit-testing suit l'image, écran par écran ; la région Windows n'est calculée que
-        // pour l'écran du point, mais toutes les boîtes sont dans le même carnet.
+        // Le hit-testing suit l'image : chaque écran applique sa région cliquable à sa fenêtre
+        // d'entrée, et les spots servent au clic.
         self.spots = ui.out.borrow().spots.clone();
         let hits = ui.out.borrow().hits.clone();
-        if let Some(first) = self.screens.first() {
-            let _ = hits;
-            let _ = first;
+        let n = self.screens.len();
+        for (i, screen) in self.screens.iter().enumerate() {
+            let part: Vec<(i32, i32, i32, i32, i32)> = hits.chunks(n.max(1)).nth(i).map(|c| c.to_vec()).unwrap_or_default();
+            win::region(screen.input, &part);
         }
     }
 }

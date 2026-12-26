@@ -12,7 +12,6 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Power::*;
 use windows::Win32::System::RemoteDesktop::*;
 use windows::Win32::System::Threading::GetCurrentThreadId;
-use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,10 +38,6 @@ pub enum Ev {
     Shell(u32, isize),
     Clipboard,
     Display,
-    /// Réveil de veille.
-    Resumed,
-    /// L'écran s'est allumé ou éteint, ou la session a été verrouillée/déverrouillée.
-    Visible(bool),
     Power,
     Explorer,
     /// La session se termine ; garder ce qui doit être gardé.
@@ -64,9 +59,11 @@ thread_local! {
     static IDS: Cell<[u32; 3]> = const { Cell::new([0; 3]) };
 }
 
-pub const WAKE: u32 = WM_APP + 1;
 /// Le rappel des bandes réservées.
 pub const STRIP: u32 = WM_APP + 2;
+/// Absent des bindings : laissé ici comme constante. Le laisser s'écrire en minuscule dans un
+/// `match` en ferait une variable qui attrape tout, et rend muets tous les bras qui suivent.
+const WM_MOUSELEAVE: u32 = 0x02A3;
 
 pub fn push(e: Ev) {
     QUEUE.with_borrow_mut(|q| {
@@ -92,17 +89,6 @@ pub fn next() -> Option<Ev> {
     }
     e
 }
-/// Le pointeur sur du texte : un curseur de texte.
-pub fn text_cursor(on: bool) {
-    if TEXT_CURSOR.replace(on) != on {
-        unsafe {
-            if let Ok(c) = LoadCursorW(None, if on { IDC_IBEAM } else { IDC_ARROW }) {
-                SetCursor(Some(c));
-            }
-        }
-    }
-}
-
 fn call_message() -> u32 {
     unsafe { RegisterWindowMessageW(w!("HomGuymaCall")) }
 }
@@ -130,8 +116,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
         match m {
             WM_MOUSEMOVE => push(Ev::Move(me, x, y)),
             WM_MOUSELEAVE => push(Ev::Leave(me)),
-            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN => push(Ev::Press(me, button(m), x, y)),
-            WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP => push(Ev::Release(me, button(m), x, y)),
+            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN => push(Ev::Press(me, button(m), x, y)),            WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP => push(Ev::Release(me, button(m), x, y)),
             WM_CAPTURECHANGED => push(Ev::Lost),
             WM_MOUSEWHEEL => push(Ev::Wheel(me, x, y, (w.0 >> 16) as i16 as i32)),
             WM_KEYDOWN | WM_SYSKEYDOWN => push(Ev::Key(((l.0 >> 16) & 0x1ff | if (l.0 & (1 << 24)) != 0 { 1 << 31 } else { 0 }) as u16)),
@@ -250,55 +235,14 @@ pub fn region(input: isize, boxes: &[(i32, i32, i32, i32, i32)]) {
         SetWindowRgn(hwnd(input), Some(all), false);
     }
 }
-pub fn visible(h: isize, on: bool) {
-    unsafe {
-        let _ = ShowWindow(hwnd(h), if on { SW_SHOWNOACTIVATE } else { SW_HIDE });
-    }
-}
-pub fn raise(h: isize) {
-    unsafe {
-        let _ = SetWindowPos(hwnd(h), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-    }
+/// Montrer la fenêtre qui peint (elle est créée invisible).
+pub fn visible(h: isize) -> bool {
+    unsafe { ShowWindow(hwnd(h), SW_SHOWNOACTIVATE).as_bool() }
 }
 pub fn destroy(h: isize) {
     unsafe {
         let _ = DestroyWindow(hwnd(h));
     }
-}
-/// Faire regarder le thread qui possède une fenêtre la liste d'événements.
-pub fn nudge(h: isize) {
-    unsafe {
-        let _ = PostMessageW(Some(hwnd(h)), WM_NULL, WPARAM(0), LPARAM(0));
-    }
-}
-/// Est-ce qu'une de nos fenêtres tient la souris ?
-pub fn captured() -> bool {
-    unsafe { !GetCapture().is_invalid() }
-}
-pub fn capture(h: Option<isize>) {
-    unsafe {
-        match h {
-            Some(h) => {
-                SetCapture(hwnd(h));
-            }
-            None => {
-                let _ = ReleaseCapture();
-            }
-        }
-    }
-}
-/// Prendre le clavier.
-pub fn focus(h: isize) {
-    unsafe {
-        homguyma_platform::util::earn_foreground();
-        let _ = SetForegroundWindow(hwnd(h));
-        let _ = SetFocus(Some(hwnd(h)));
-    }
-}
-
-/// Est-ce qu'une instance tourne et est assez avancée pour qu'on lui parle ?
-pub fn there() -> bool {
-    unsafe { FindWindowW(HOST, &home()).is_ok() }
 }
 /// Envoyer une demande à l'instance qui tourne déjà.
 pub fn call(c: Call) -> Option<u32> {

@@ -1,7 +1,6 @@
 //! L'état du réseau : connexion, Wi-Fi, Bluetooth. Porté de smooth-platform/net.rs (GPL-3.0), réduit
 //! à la partie qui se lit sans demander de permission.
 
-use windows::core::*;
 use windows::Devices::Radios::*;
 use windows::Networking::Connectivity::*;
 

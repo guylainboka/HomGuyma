@@ -1,9 +1,7 @@
 //! Batterie, modes et plans d'alimentation, luminosité de l'écran. Porté de smooth-platform/power.rs.
 
 use windows::core::*;
-use windows::Win32::Devices::Display::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::HMONITOR;
 use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::System::LibraryLoader::*;
 use windows::Win32::System::Power::*;

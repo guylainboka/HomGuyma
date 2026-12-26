@@ -17,6 +17,7 @@ use windows::Win32::System::Threading::{CreateProcessAsUserW, WaitForSingleObjec
 /// Une entrée de la table du dispatcheur de services, déclarée à la main : la structure du
 /// SDK est simple et publique, et une dépendance de plus pour un tableau de deux champs ne
 /// vaut pas le poids.
+#[allow(non_snake_case)]
 #[repr(C)]
 struct SERVICE_TABLE_ENTRYW {
     lpServiceName: *const u16,
@@ -40,16 +41,16 @@ struct SERVICE_STATUS {
     dwWaitHint: u32,
 }
 
-#[repr(C)]
-struct SERVICE_STATUS_HANDLE(*mut c_void);
-
+// Les fonctions du SCM vivent dans advapi32.dll ; sans ce lien, MSVC laisse les symboles
+// non résolus (LNK2019).
+#[link(name = "advapi32")]
 unsafe extern "system" {
     fn OpenSCManagerW(lpmachinename: PWSTR, lpdatabasename: PWSTR, dwdesiredaccess: u32) -> *mut c_void;
     fn CreateServiceW(hscmanager: *mut c_void, lpservicename: PWSTR, lpdisplayname: PWSTR, dwdesiredaccess: u32, dwservicetype: u32, dwstarttype: u32, dwerrorcontrol: u32, lpbinarypathname: PWSTR, lploadordergroup: PWSTR, lpdwtagid: *mut u32, lpdependencies: PWSTR, lpstartname: PWSTR, lppassword: PWSTR) -> *mut c_void;
     fn OpenServiceW(hscmanager: *mut c_void, lpservicename: PWSTR, dwdesiredaccess: u32) -> *mut c_void;
     fn DeleteService(hservice: *mut c_void) -> i32;
     fn StartServiceW(hservice: *mut c_void, dwnumserviceargs: u32, lpserviceargvectors: *mut PWSTR) -> i32;
-    fn RegisterServiceCtrlHandlerW(lpservicename: PWSTR, lphandlerproc: isize) -> *mut c_void;
+    fn RegisterServiceCtrlHandlerW(lpservicename: PWSTR, lphandlerproc: unsafe extern "system" fn(u32)) -> *mut c_void;
     fn SetServiceStatus(hservicestatus: *mut c_void, lpservicestatus: *mut SERVICE_STATUS) -> i32;
     fn ChangeServiceConfig2W(hservice: *mut c_void, dwinfolevel: u32, lpinfo: *mut c_void) -> i32;
     fn StartServiceCtrlDispatcherW(lpservicestarttable: *mut SERVICE_TABLE_ENTRYW) -> i32;
@@ -57,19 +58,16 @@ unsafe extern "system" {
 }
 
 const SERVICE_WIN32_OWN_PROCESS: u32 = 0x10;
-const SERVICE_DEMAND_START: u32 = 3;
 const SERVICE_AUTO_START: u32 = 2;
 const SERVICE_ERROR_NORMAL: u32 = 1;
 const SERVICE_RUNNING: u32 = 4;
 const SERVICE_STOPPED: u32 = 1;
-const SERVICE_STOP_PENDING: u32 = 3;
 const SERVICE_ACCEPT_STOP: u32 = 1;
 const SERVICE_CONTROL_STOP: u32 = 1;
 const SERVICE_CONFIG_DESCRIPTION: u32 = 2;
 const SC_MANAGER_ALL_ACCESS: u32 = 0xF003F;
 const SERVICE_ALL_ACCESS: u32 = 0xF01FF;
-const ERROR_SERVICE_ALREADY_EXISTS: u32 = 1073;
-const ERROR_SERVICE_ALREADY_RUNNING: u32 = 1056;
+const SERVICE_DELETE: u32 = 0x0001_0000;
 
 static mut HANDLE_SVC: *mut c_void = std::ptr::null_mut();
 static mut RUNNING: bool = true;
@@ -117,7 +115,7 @@ unsafe fn dispatch() {
     unsafe extern "system" fn entry(_argc: u32, _argv: *mut PWSTR) {
         unsafe {
             let name = PWSTR(NAME.as_ptr() as _);
-            HANDLE_SVC = RegisterServiceCtrlHandlerW(name, handler as isize);
+            HANDLE_SVC = RegisterServiceCtrlHandlerW(name, handler);
             if HANDLE_SVC.is_null() {
                 return;
             }
@@ -158,14 +156,13 @@ unsafe fn launch_shell_in_session() -> Option<isize> {
     if WTSQueryUserToken(session, &mut token).is_err() {
         return None;
     }
-    // L'emplacement du shell : à côté de ce daemon, ou la copie installée.
+    // La coque vit à côté de ce daemon ; s'il en manque une, la copie installée.
     let exe = std::env::current_exe().ok()?;
-    let dir = exe.parent()?;
-    let shell = dir.join("homguyma.exe");
-    let shell = if shell.is_file() { shell } else { std::path::PathBuf::from(r"C:\Users") };
-    let _ = shell;
-    let mut cmd: Vec<u16> = dir.join("homguyma.exe").to_string_lossy().encode_utf16().chain([0]).collect();
-    let mut si = windows::Win32::System::Threading::STARTUPINFOW { cb: std::mem::size_of::<windows::Win32::System::Threading::STARTUPINFOW>() as u32, ..Default::default() };
+    let side = exe.parent()?.join("homguyma.exe");
+    let installed = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(r"Programs\HomGuyma\homguyma.exe");
+    let shell = if side.is_file() { side } else if installed.is_file() { installed } else { return None };
+    let mut cmd: Vec<u16> = format!("\"{}\"", shell.display()).encode_utf16().chain([0]).collect();
+    let si = windows::Win32::System::Threading::STARTUPINFOW { cb: std::mem::size_of::<windows::Win32::System::Threading::STARTUPINFOW>() as u32, ..Default::default() };
     let mut pi = windows::Win32::System::Threading::PROCESS_INFORMATION::default();
     let ok = CreateProcessAsUserW(
         Some(token),
@@ -180,8 +177,7 @@ unsafe fn launch_shell_in_session() -> Option<isize> {
         &si,
         &mut pi,
     )
-    .is_ok();
-    let _ = CloseHandle(token);
+    .is_ok();    let _ = CloseHandle(token);
     if ok {
         Some(pi.hProcess.0 as isize)
     } else {
@@ -243,7 +239,7 @@ unsafe fn remove() -> Result<(), String> {
     if scm.is_null() {
         return Err("Il faut être administrateur pour retirer le service.".into());
     }
-    let svc = OpenServiceW(scm, PWSTR(NAME.as_ptr() as _), 0x0001_0000 /* DELETE */);
+    let svc = OpenServiceW(scm, PWSTR(NAME.as_ptr() as _), SERVICE_DELETE);
     if svc.is_null() {
         return Err("Le service HomGuyma n'est pas installé.".into());
     }

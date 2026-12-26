@@ -4,7 +4,7 @@
 use crate::state::{Island, State};
 use crate::ui::{Action, Ui};
 use homguyma_compose::{Align, Bitmap, Painter, TextStyle};
-use homguyma_core::color::{rgb, Color, Palette};
+use homguyma_core::color::rgb;
 use homguyma_core::geom::{rect, Rect};
 
 /// La hauteur de la barre.
@@ -126,7 +126,7 @@ fn paint_island(p: &mut Painter, s: &State, ui: &Ui, island: Island, a: Rect) {
             for n in icons {
                 let ia = rect(x, a.y + 8.0, 20.0, 20.0);
                 let icon = &s.tray[n];
-                ui.spot(p, ia, Action::Tray(n), None);
+                ui.spot(p, ia, Action::Tray(n));
                 if let Some(image) = icon.image.as_ref() {
                     p.image_fit(&Bitmap::new(image.w, image.h, image.bgra.clone()), ia, 1.0);
                 }
@@ -136,12 +136,3 @@ fn paint_island(p: &mut Painter, s: &State, ui: &Ui, island: Island, a: Rect) {
     }
 }
 
-/// Ce que la barre prend comme hauteur sur l'écran.
-pub fn height() -> f32 {
-    H
-}
-
-/// La couleur du point d'état d'une application.
-pub fn running_dot(running: bool, accent: Color) -> Color {
-    if running { accent } else { Color::WHITE.alpha(0.0) }
-}

@@ -69,7 +69,7 @@ impl Pixels {
         for _ in 0..3 {
             pass(&self.bgra, &mut tmp, w, h, 4, w * 4);
             // Passe verticale : échanger les rôles de source et destination par un `mem::swap`.
-            let (mut a, mut b) = (std::mem::take(&mut self.bgra), tmp);
+            let (a, mut b) = (std::mem::take(&mut self.bgra), tmp);
             pass(&a, &mut b, h, w, 4, w * 4);
             (self.bgra, tmp) = (a, b);
         }

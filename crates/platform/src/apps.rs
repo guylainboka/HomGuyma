@@ -8,11 +8,10 @@ use crate::Post;
 use std::path::{Path, PathBuf};
 use windows::core::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::DeleteObject;
 use windows::Win32::Storage::EnhancedStorage::*;
-use windows::Win32::Storage::FileSystem::{FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME};
+use windows::Win32::Storage::FileSystem::{FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME};
 use windows::Win32::System::Com::*;
-use windows::Win32::System::Registry::{RegCloseKey, RegNotifyChangeKeyValue, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_NOTIFY, KEY_READ, REG_NOTIFY_CHANGE_NAME};
+use windows::Win32::System::Registry::{RegNotifyChangeKeyValue, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_NOTIFY, KEY_READ, REG_NOTIFY_CHANGE_NAME};
 use windows::Win32::System::Threading::{CreateEventW, WaitForMultipleObjects, INFINITE};
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
@@ -30,12 +29,6 @@ pub struct App {
 fn prop(i: &IShellItem2, k: &PROPERTYKEY) -> String {
     unsafe { i.GetString(k).map(take).unwrap_or_default() }
 }
-
-/// Connus de Windows sous ces noms, mais pas des bindings.
-const fn package(pid: u32) -> PROPERTYKEY {
-    PROPERTYKEY { fmtid: GUID::from_u128(0x9F4C2855_9F79_4B39_A8D0_E1D42DE1D5F3), pid }
-}
-const PACKAGE_PLACE: PROPERTYKEY = package(15);
 
 /// Tout ce qu'il y a dans la liste d'applications du menu Démarrer.
 pub fn installed() -> Vec<App> {
@@ -214,7 +207,7 @@ pub fn watch(post: Post<()>) {
         let Some(user) = std::env::var_os("APPDATA") else { return };
         let start = PathBuf::from(&user).join(r"Microsoft\Windows\Start Menu\Programs");
         let common = PathBuf::from(std::env::var_os("ProgramData").unwrap_or_default()).join(r"Microsoft\Windows\Start Menu\Programs");
-        let mut watched: Vec<HANDLE> = [start, common].into_iter().filter(|p| p.is_dir()).filter_map(|p| FindFirstChangeNotificationW(&HSTRING::from(p.as_os_str()), true, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME).ok()).collect();
+        let watched: Vec<HANDLE> = [start, common].into_iter().filter(|p| p.is_dir()).filter_map(|p| FindFirstChangeNotificationW(&HSTRING::from(p.as_os_str()), true, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME).ok()).collect();
         // Les entrées « Applications installées » changent par le registre : chaque notification
         // n'est bonne qu'une fois, on n'en tient pas compte pour boucler.
         let mut registry = 0;

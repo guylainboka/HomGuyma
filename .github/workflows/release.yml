@@ -44,7 +44,7 @@ jobs:
       - name: Artefacts du build
         uses: actions/upload-artifact@v4
         with:
-          name: homguyma-build
+          name: homguyma-exe
           path: |
             target/release/homguyma.exe
             target/release/homguyma-daemon.exe
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: homguyma-release
+          name: homguyma-exe
           path: release
       - name: Publier les exe dans la release GitHub
         env:

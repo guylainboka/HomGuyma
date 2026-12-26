@@ -17,7 +17,6 @@ use std::collections::VecDeque;
 pub enum Shown {
     Nothing,
     Start,
-    Quick,
 }
 
 /// Les îles de la barre, de gauche à droite.

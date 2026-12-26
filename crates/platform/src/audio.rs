@@ -1,7 +1,6 @@
 //! Volume audio réel (volume + mute) via MMDeviceEnumerator. Porté de smooth-platform/audio.rs (GPL-3.0).
 
 use windows::core::*;
-use windows::Win32::Foundation::*;
 use windows::Win32::Media::Audio::Endpoints::*;
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::*;
