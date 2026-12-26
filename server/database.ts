@@ -42,7 +42,23 @@ export const DB_PATH = resolveSafeDataPath(DB_FILENAME);
 
 const ALLOWED_CLIP_KINDS = new Set(['code', 'text', 'link', 'file', 'color', 'picture']);
 const ALLOWED_NOTIF_CATEGORIES = new Set(['system', 'message', 'media', 'app', 'alert']);
-const ALLOWED_ACCENTS = new Set(['violet', 'blue', 'rose', 'emerald', 'amber']);
+// Every accent proposed by the interface must round-trip through the database,
+// otherwise a theme picked in the UI silently falls back to another colour on
+// the next launch. 'custom' is used together with accentCustomHex.
+const ALLOWED_ACCENTS = new Set([
+  'violet',
+  'blue',
+  'cyan',
+  'teal',
+  'rose',
+  'fuchsia',
+  'emerald',
+  'amber',
+  'orange',
+  'slate',
+  'custom',
+]);
+const CUSTOM_HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const ALLOWED_THEMES = new Set(['light', 'dark']);
 const ALLOWED_APPS = new Set([
   'explorer',
@@ -60,10 +76,11 @@ const ALLOWED_NOTIF_DURATIONS = new Set([0, 3, 5, 8]);
 const ALLOWED_POWER_MODES = new Set(['Équilibré', 'Performance', 'Éco']);
 
 const DEFAULT_CONFIG: Record<string, unknown> = {
-  userName: 'Ada',
+  userName: '',
   onboardingCompleted: false,
   theme: 'light',
   accent: 'violet',
+  accentCustomHex: '#6857e8',
   wallpaperId: 'windows-10-remix',
   wallpaperBlur: 0,
   wallpaperContrast: 106,
@@ -99,156 +116,59 @@ const DEFAULT_CONFIG: Record<string, unknown> = {
   nightLightOn: false,
   castOn: false,
   accessibilityOn: false,
-  city: 'Kraków',
+  city: 'Paris',
   tempUnit: 'C',
 };
 
-const SEED_CLIPS = [
-  {
-    id: 'c1',
-    kind: 'code',
-    title: '482 913',
-    subtitle: 'Code depuis Messages',
-    value: '482913',
-    time: 'à l’instant',
-    pinned: false,
-    meta: 'Code de vérification',
-    imageUrl: null,
-  },
-  {
-    id: 'c2',
-    kind: 'text',
-    title: 'Rendez-vous à l’entrée nord, 13:00',
-    subtitle: 'Note épinglée',
-    value: 'Rendez-vous à l’entrée nord, 13:00',
-    time: 'à l’instant',
-    pinned: true,
-    meta: '34 caractères',
-    imageUrl: null,
-  },
-  {
-    id: 'c3',
-    kind: 'file',
-    title: 'notepad.exe +1',
-    subtitle: '2 fichiers · Windows',
-    value: 'C:\\Windows\\System32\\notepad.exe',
-    time: '1 min',
-    pinned: false,
-    meta: 'Fichiers système',
-    imageUrl: null,
-  },
+// A new database contains nothing invented: no fake clipboard history, task, appointment
+// or message. Its only notification is HomGuyma's own welcome note.
+const WELCOME_NOTIFICATION = {
+  id: 'nt-welcome',
+  app: 'HomGuyma',
+  title: 'Bienvenue dans HomGuyma',
+  body: 'Vos réglages, tâches et réserves sont enregistrés sur cet ordinateur : aucun compte, aucune inscription.',
+  time: 'à l’instant',
+  category: 'system',
+  accent: 'violet',
+};
+
+// Rows that versions up to 1.1.0 wrote into every new database as if they were the user's
+// own history (a verification code, appointments, a message…). removeLegacyDemoRows()
+// deletes them once, comparing id AND content, never the id alone.
+const LEGACY_DEMO_CLIPS: Array<{ id: string; values: string[]; seededPinned: boolean }> = [
+  { id: 'c1', values: ['482913'], seededPinned: false },
+  { id: 'c2', values: ['Rendez-vous à l’entrée nord, 13:00'], seededPinned: true },
+  { id: 'c3', values: ['C:\\Windows\\System32\\notepad.exe'], seededPinned: false },
   {
     id: 'c4',
-    kind: 'link',
-    title: 'github.com/fursonek/smooth',
-    subtitle: 'Lien web',
-    value: 'https://github.com/fursonek/smooth',
-    time: '8 min',
-    pinned: false,
-    meta: 'github.com',
-    imageUrl: null,
+    values: ['https://github.com/fursonek/smooth', 'https://github.com/guylainboka/HomGuyma'],
+    seededPinned: false,
   },
   {
     id: 'c5',
-    kind: 'text',
-    title: 'Le bureau du port ouvre à huit heures. Apportez le dossier bleu et...',
-    subtitle: 'Texte copié',
-    value:
+    values: [
       'Le bureau du port ouvre à huit heures. Apportez le dossier bleu et les clés de la salle nord avant le briefing.',
-    time: '12 min',
-    pinned: false,
-    meta: '127 caractères',
-    imageUrl: null,
+    ],
+    seededPinned: false,
   },
-  {
-    id: 'c6',
-    kind: 'color',
-    title: '#2f7cf6',
-    subtitle: 'Couleur hexadécimale',
-    value: '#2f7cf6',
-    time: '18 min',
-    pinned: false,
-    meta: 'RGB(47, 124, 246)',
-    imageUrl: null,
-  },
-  {
-    id: 'c7',
-    kind: 'picture',
-    title: 'Capture d’écran',
-    subtitle: '3840 × 2400',
-    value: 'Capture d’écran 3840×2400',
-    time: '1 min',
-    pinned: false,
-    meta: '3840 × 2400',
-    imageUrl: '/src/assets/images/desktop_wallpaper_dark_1798197553408.jpg',
-  },
-  {
-    id: 'c8',
-    kind: 'picture',
-    title: 'Image ambiante',
-    subtitle: '3840 × 2400',
-    value: 'Image ambiante 3840×2400',
-    time: '5 min',
-    pinned: false,
-    meta: '3840 × 2400',
-    imageUrl: '/src/assets/images/ambient_cover_1798197555756.jpg',
-  },
+  { id: 'c6', values: ['#2f7cf6'], seededPinned: false },
+  { id: 'c7', values: ['Capture d’écran 3840×2400'], seededPinned: false },
+  { id: 'c8', values: ['Image ambiante 3840×2400'], seededPinned: false },
 ];
-
-const SEED_TODOS = [
-  { id: 'td1', text: 'Revoir les îlots de la barre', done: false },
-  { id: 'td2', text: 'Tester le mode sombre et clair', done: false },
+const LEGACY_DEMO_TODOS: Array<[string, string]> = [
+  ['td1', 'Revoir les îlots de la barre'],
+  ['td2', 'Tester le mode sombre et clair'],
 ];
-
-const SEED_EVENTS = [
-  { id: 'ev1', dayOffset: 0, dateKey: null, time: '16:30', title: 'Revue design', place: 'Petite salle' },
-  { id: 'ev2', dayOffset: 0, dateKey: null, time: '17:30', title: 'Appeler la banque', place: null },
-  { id: 'ev3', dayOffset: 0, dateKey: null, time: '19:00', title: 'Dîner avec Ola', place: null },
-  { id: 'ev4', dayOffset: 2, dateKey: null, time: '11:00', title: 'Café d’équipe', place: 'Terrasse' },
+const LEGACY_DEMO_EVENTS: Array<[string, string]> = [
+  ['ev1', 'Revue design'],
+  ['ev2', 'Appeler la banque'],
+  ['ev3', 'Dîner avec Ola'],
+  ['ev4', 'Café d’équipe'],
 ];
-
-const SEED_NOTIFICATIONS = [
-  {
-    id: 'nt1',
-    app: 'HomGuy',
-    title: 'Base SQLite locale active',
-    body: 'Toutes vos données sont enregistrées directement sur le disque dans data/homguy.db.',
-    time: 'à l’instant',
-    read: false,
-    category: 'system',
-    accent: 'violet',
-    actionLabel: 'Voir la galerie',
-  },
-  {
-    id: 'nt2',
-    app: 'Audio',
-    title: 'Profil casque USB calibré',
-    body: 'Sortie stéréo active à 58 % avec spatialisation douce.',
-    time: '4 min',
-    read: false,
-    category: 'media',
-    accent: 'amber',
-    actionLabel: null,
-  },
-  {
-    id: 'nt3',
-    app: 'Messages',
-    title: 'Ola · Revue design',
-    body: 'Tu peux vérifier la version finale du bureau vers 16h30 ?',
-    time: '9 min',
-    read: true,
-    category: 'message',
-    accent: 'blue',
-    actionLabel: 'Marquer vu',
-  },
-];
-
-const SEED_RECENT_APPS = [
-  { id: 'explorer', time: 'à l’instant', active: true },
-  { id: 'edge', time: '2 min', active: true },
-  { id: 'terminal', time: '5 min', active: false },
-  { id: 'notepad', time: '14 min', active: false },
-  { id: 'paint', time: '28 min', active: false },
+const LEGACY_DEMO_NOTIFICATIONS: Array<[string, string]> = [
+  ['nt1', 'Base SQLite locale active'],
+  ['nt2', 'Profil casque USB calibré'],
+  ['nt3', 'Ola · Revue design'],
 ];
 
 function asStr(value: unknown, maxLen: number, fallback = ''): string {
@@ -289,6 +209,11 @@ export function sanitizeConfig(raw: unknown, base: Record<string, unknown> = DEF
   if ('onboardingCompleted' in input) merged.onboardingCompleted = asBool(input.onboardingCompleted);
   if ('theme' in input && ALLOWED_THEMES.has(String(input.theme))) merged.theme = input.theme;
   if ('accent' in input && ALLOWED_ACCENTS.has(String(input.accent))) merged.accent = input.accent;
+  if ('accentCustomHex' in input && typeof input.accentCustomHex === 'string') {
+    // Only a plain #rrggbb value, always normalised to lower case.
+    const hex = input.accentCustomHex.trim();
+    if (CUSTOM_HEX_PATTERN.test(hex)) merged.accentCustomHex = hex.toLowerCase();
+  }
   if ('wallpaperId' in input) merged.wallpaperId = asStr(input.wallpaperId, 120, 'windows-10-remix');
   if ('wallpaperBlur' in input) merged.wallpaperBlur = Math.round(asNum(input.wallpaperBlur, 0, 24, 0));
   if ('wallpaperContrast' in input) merged.wallpaperContrast = Math.round(asNum(input.wallpaperContrast, 85, 130, 106));
@@ -334,7 +259,7 @@ export function sanitizeConfig(raw: unknown, base: Record<string, unknown> = DEF
   if ('nightLightOn' in input) merged.nightLightOn = asBool(input.nightLightOn, false);
   if ('castOn' in input) merged.castOn = asBool(input.castOn, false);
   if ('accessibilityOn' in input) merged.accessibilityOn = asBool(input.accessibilityOn, false);
-  if ('city' in input) merged.city = asStr(input.city, 80, 'Kraków');
+  if ('city' in input) merged.city = asStr(input.city, 80, 'Paris');
   if ('tempUnit' in input && (input.tempUnit === 'C' || input.tempUnit === 'F')) merged.tempUnit = input.tempUnit;
 
   return merged;
@@ -380,6 +305,7 @@ class HomGuyDatabase {
     this.db = new DatabaseSync(DB_PATH);
     this.initSchema();
     this.seedIfEmpty();
+    this.removeLegacyDemoRows();
   }
 
   private initSchema(): void {
@@ -491,72 +417,30 @@ class HomGuyDatabase {
     if (existing) return;
 
     const nowIso = new Date().toISOString();
-    const nowMs = Date.now();
 
     this.runInTransaction(() => {
       this.db
         .prepare('INSERT OR REPLACE INTO config (id, data, updated_at) VALUES (1, ?, ?)')
         .run(JSON.stringify(DEFAULT_CONFIG), nowIso);
 
-      const insertClip = this.db.prepare(`
-        INSERT OR IGNORE INTO clips (id, kind, title, subtitle, value, time, pinned, meta, image_url, position, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      SEED_CLIPS.forEach((clip, idx) => {
-        insertClip.run(
-          clip.id,
-          clip.kind,
-          clip.title,
-          clip.subtitle,
-          clip.value,
-          clip.time,
-          clip.pinned ? 1 : 0,
-          clip.meta,
-          clip.imageUrl,
-          idx,
-          nowMs - idx * 1000
+      // Nothing else is written: clips, tasks, appointments and recent applications only
+      // ever contain what the user really saved or launched. The one notification is
+      // HomGuyma's own.
+      this.db
+        .prepare(`INSERT OR IGNORE INTO notifications (id, app, title, body, time, read, category, accent, action_label, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(
+          WELCOME_NOTIFICATION.id,
+          WELCOME_NOTIFICATION.app,
+          WELCOME_NOTIFICATION.title,
+          WELCOME_NOTIFICATION.body,
+          WELCOME_NOTIFICATION.time,
+          0,
+          WELCOME_NOTIFICATION.category,
+          WELCOME_NOTIFICATION.accent,
+          null,
+          Date.now(),
         );
-      });
-
-      const insertTodo = this.db.prepare(
-        'INSERT OR IGNORE INTO todos (id, text, done, created_at) VALUES (?, ?, ?, ?)'
-      );
-      SEED_TODOS.forEach((todo, idx) => {
-        insertTodo.run(todo.id, todo.text, todo.done ? 1 : 0, nowMs + idx);
-      });
-
-      const insertEvent = this.db.prepare(
-        'INSERT OR IGNORE INTO events (id, day_offset, date_key, time, title, place, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-      );
-      SEED_EVENTS.forEach((ev, idx) => {
-        insertEvent.run(ev.id, ev.dayOffset, ev.dateKey, ev.time, ev.title, ev.place, nowMs + idx);
-      });
-
-      const insertNotif = this.db.prepare(`
-        INSERT OR IGNORE INTO notifications (id, app, title, body, time, read, category, accent, action_label, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      SEED_NOTIFICATIONS.forEach((nt, idx) => {
-        insertNotif.run(
-          nt.id,
-          nt.app,
-          nt.title,
-          nt.body,
-          nt.time,
-          nt.read ? 1 : 0,
-          nt.category,
-          nt.accent,
-          nt.actionLabel,
-          nowMs - idx * 1000
-        );
-      });
-
-      const insertRecent = this.db.prepare(
-        'INSERT OR IGNORE INTO recent_apps (id, time, active, position, updated_at) VALUES (?, ?, ?, ?, ?)'
-      );
-      SEED_RECENT_APPS.forEach((app, idx) => {
-        insertRecent.run(app.id, app.time, app.active ? 1 : 0, idx, nowMs - idx * 1000);
-      });
 
       const setMeta = this.db.prepare(
         'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
@@ -565,6 +449,59 @@ class HomGuyDatabase {
       setMeta.run('created_at', nowIso);
       setMeta.run('last_saved_at', nowIso);
       setMeta.run('seeded', '1');
+    });
+  }
+
+  /**
+   * Versions up to 1.1.0 filled a new database with demonstration rows presented as the
+   * user's own data. They are removed once, and only when their id and content are
+   * untouched: anything the user pinned or ticked off is kept. The operation is recorded
+   * in `meta` and, when something was removed, the user is told by a notification.
+   */
+  private removeLegacyDemoRows(): void {
+    const done = this.db.prepare('SELECT value FROM meta WHERE key = ?').get('demo_rows_removed');
+    if (done) return;
+
+    let removed = 0;
+    this.runInTransaction(() => {
+      const delClip = this.db.prepare('DELETE FROM clips WHERE id = ? AND value = ? AND pinned = 0');
+      const delPinnedSeedClip = this.db.prepare('DELETE FROM clips WHERE id = ? AND value = ?');
+      const delTodo = this.db.prepare('DELETE FROM todos WHERE id = ? AND text = ? AND done = 0');
+      const delEvent = this.db.prepare('DELETE FROM events WHERE id = ? AND title = ?');
+      const delNotif = this.db.prepare('DELETE FROM notifications WHERE id = ? AND title = ?');
+      const changes = (result: { changes: number | bigint }): number => Number(result.changes);
+
+      for (const clip of LEGACY_DEMO_CLIPS) {
+        for (const value of clip.values) {
+          // c2 was seeded already pinned: its pin is not a sign that the user chose it.
+          const statement = clip.seededPinned ? delPinnedSeedClip : delClip;
+          removed += changes(statement.run(clip.id, value));
+        }
+      }
+      for (const [id, text] of LEGACY_DEMO_TODOS) removed += changes(delTodo.run(id, text));
+      for (const [id, title] of LEGACY_DEMO_EVENTS) removed += changes(delEvent.run(id, title));
+      for (const [id, title] of LEGACY_DEMO_NOTIFICATIONS) removed += changes(delNotif.run(id, title));
+
+      if (removed > 0) {
+        this.db
+          .prepare(`INSERT OR REPLACE INTO notifications (id, app, title, body, time, read, category, accent, action_label, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(
+            'nt-demo-removed',
+            'HomGuyma',
+            'Données d’exemple retirées',
+            'Les éléments de démonstration des versions précédentes ont été enlevés de vos listes. Ce que vous aviez épinglé ou coché a été conservé.',
+            'à l’instant',
+            0,
+            'system',
+            'violet',
+            null,
+            Date.now(),
+          );
+      }
+      this.db
+        .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+        .run('demo_rows_removed', String(removed));
     });
   }
 
@@ -635,6 +572,27 @@ class HomGuyDatabase {
     return next;
   }
 
+  // ---- "Start with Windows" preference -------------------------------------
+  // Kept in `meta` on purpose: it is a Windows launcher setting, not a shell
+  // setting, so it must survive both full-config saves from the UI and "reset".
+
+  /** null = the user never chose (the desktop app then applies its default). */
+  getLaunchAtLoginPreference(): boolean | null {
+    const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get('launch_at_login');
+    if (!row || (row.value !== '0' && row.value !== '1')) return null;
+    return row.value === '1';
+  }
+
+  setLaunchAtLoginPreference(open: boolean | null): void {
+    if (open === null) {
+      this.db.prepare('DELETE FROM meta WHERE key = ?').run('launch_at_login');
+      return;
+    }
+    this.db
+      .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+      .run('launch_at_login', open ? '1' : '0');
+  }
+
   getWeatherCache(): Record<string, unknown> | null {
     const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get('weather_cache');
     if (!row || typeof row.value !== 'string') return null;
@@ -649,7 +607,7 @@ class HomGuyDatabase {
     if (!payload || typeof payload !== 'object') return;
     const raw = payload as Record<string, unknown>;
     const serialized = JSON.stringify({
-      city: asStr(raw.city, 80, 'Kraków'),
+      city: asStr(raw.city, 80, 'Paris'),
       country: raw.country ? asStr(raw.country, 80) : undefined,
       currentTemp: Math.round(asNum(raw.currentTemp, -90, 70, 15)),
       feelsLike: Math.round(asNum(raw.feelsLike, -90, 70, 15)),
@@ -832,7 +790,7 @@ class HomGuyDatabase {
 
   addNotification(payload: Record<string, unknown>): Record<string, unknown> {
     const id = asStr(payload.id, 120) || `nt-${Date.now()}`;
-    const app = asStr(payload.app, 60, 'HomGuy');
+    const app = asStr(payload.app, 60, 'HomGuyma');
     const title = asStr(payload.title, 160).trim() || 'Notification';
     const body = asStr(payload.body, 500, '');
     const time = asStr(payload.time, 40, 'à l’instant');
@@ -1038,7 +996,7 @@ class HomGuyDatabase {
           const accent = item.accent && ALLOWED_ACCENTS.has(String(item.accent)) ? String(item.accent) : null;
           stmt.run(
             asStr(item.id, 120) || `nt-${idx}-${nowMs}`,
-            asStr(item.app, 60, 'HomGuy'),
+            asStr(item.app, 60, 'HomGuyma'),
             asStr(item.title, 160, 'Notification'),
             asStr(item.body, 500, ''),
             asStr(item.time, 40, 'à l’instant'),

@@ -1,12 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Lock, Power, Search, Settings } from 'lucide-react';
 import { SmoothAppId, SmoothConfig } from '../../types/smooth';
-import { RECENT_FILES, SMOOTH_APPS } from '../../data/smoothData';
+import { SMOOTH_APPS } from '../../data/smoothData';
 import { SmoothAppIcon } from './AppIcons';
+import type { RecentAppEntry } from './RecentAppsDrawer';
 
 interface StartPanelProps {
   config: SmoothConfig;
+  /** Applications that were really opened through HomGuyma. */
+  recentApps: RecentAppEntry[];
   onLaunchApp: (id: SmoothAppId) => void;
+  /** Opens the default browser on a web search. */
+  onSearchWeb: (query: string) => void;
   onOpenSettings: () => void;
   onOpenClipboard: () => void;
   onNotify: (text: string) => void;
@@ -14,7 +19,9 @@ interface StartPanelProps {
 
 export const StartPanel: React.FC<StartPanelProps> = ({
   config,
+  recentApps,
   onLaunchApp,
+  onSearchWeb,
   onOpenSettings,
   onOpenClipboard,
   onNotify,
@@ -23,24 +30,16 @@ export const StartPanel: React.FC<StartPanelProps> = ({
 
   const pinnedApps = useMemo(() => SMOOTH_APPS.filter((a) => a.pinned), []);
 
+  // Only real applications are searched: the list contains nothing invented.
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    const appHits = SMOOTH_APPS.filter(
+    return SMOOTH_APPS.filter(
       (a) => a.name.toLowerCase().includes(q) || a.subtitle.toLowerCase().includes(q)
     ).map((a) => ({ id: a.id, name: a.name, subtitle: a.subtitle, type: 'app' as const }));
-
-    const fileHits = RECENT_FILES.filter((f) => f.name.toLowerCase().includes(q)).map((f) => ({
-      id: f.id,
-      name: f.name,
-      subtitle: f.path,
-      type: 'file' as const,
-    }));
-
-    return [...appHits, ...fileHits];
   }, [query]);
 
-  const initial = config.userName.charAt(0).toUpperCase() || 'A';
+  const initial = (config.userName || 'HomGuyma').charAt(0).toUpperCase();
 
   return (
     <section
@@ -54,8 +53,8 @@ export const StartPanel: React.FC<StartPanelProps> = ({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher applis, fichiers et le web"
-          aria-label="Rechercher applis, fichiers et le web"
+          placeholder="Rechercher des applis et sur le web"
+          aria-label="Rechercher des applications et sur le web"
           className="w-full bg-transparent text-[13.5px] smooth-text placeholder:text-[var(--smooth-faint)] focus:outline-none"
         />
       </div>
@@ -69,7 +68,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  onNotify(`Recherche web ouverte pour « ${query} ».`);
+                  onSearchWeb(query);
                   setQuery('');
                 }}
                 className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer"
@@ -87,19 +86,12 @@ export const StartPanel: React.FC<StartPanelProps> = ({
                 key={hit.id}
                 type="button"
                 onClick={() => {
-                  if (hit.type === 'app') {
-                    onLaunchApp(hit.id as SmoothAppId);
-                  } else {
-                    onNotify(`Ouverture de ${hit.name}`);
-                  }
+                  onLaunchApp(hit.id as SmoothAppId);
                   setQuery('');
                 }}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-[14px] hover:bg-[var(--smooth-card)] transition-colors text-left cursor-pointer"
               >
-                <SmoothAppIcon
-                  id={hit.type === 'app' ? (hit.id as SmoothAppId) : 'file'}
-                  className="w-8 h-8 shrink-0"
-                />
+                <SmoothAppIcon id={hit.id as SmoothAppId} className="w-8 h-8 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-[13px] font-semibold smooth-text truncate">{hit.name}</div>
                   <div className="text-[11.5px] smooth-dim truncate">{hit.subtitle}</div>
@@ -122,7 +114,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
                   className="flex flex-col items-center gap-1.5 py-2 px-1 rounded-[14px] hover:bg-[var(--smooth-card)] transition-colors smooth-icon-btn cursor-pointer"
                 >
                   <SmoothAppIcon id={app.id} className="w-9 h-9" />
-                  <span className="text-[11px] font-medium smooth-text truncate max-w-full">
+                  <span className="text-[11px] font-medium smooth-text text-center leading-tight max-w-full">
                     {app.name}
                   </span>
                 </button>
@@ -130,23 +122,34 @@ export const StartPanel: React.FC<StartPanelProps> = ({
             </div>
           </div>
 
-          {/* Recent */}
+          {/* Recent: only applications that were really opened */}
           {config.showRecentFiles && (
             <div className="flex flex-col gap-2">
               <div className="text-[12px] font-medium smooth-dim px-1">Récents</div>
-              <div className="grid grid-cols-2 gap-2">
-                {RECENT_FILES.map((file) => (
-                  <button
-                    key={file.id}
-                    type="button"
-                    onClick={() => onNotify(`Ouverture de ${file.name}`)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-[12px] hover:bg-[var(--smooth-card)] transition-colors text-left cursor-pointer"
-                  >
-                    <SmoothAppIcon id={file.icon} className="w-6 h-6 shrink-0" />
-                    <span className="text-[12px] font-medium smooth-text truncate">{file.name}</span>
-                  </button>
-                ))}
-              </div>
+              {recentApps.length === 0 ? (
+                <p className="px-1 text-[11.5px] smooth-faint leading-relaxed">
+                  Rien pour l’instant : la première application ouverte depuis HomGuyma apparaît ici.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  {recentApps.map((entry) => {
+                    const app = SMOOTH_APPS.find((a) => a.id === entry.id);
+                    if (!app) return null;
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => onLaunchApp(entry.id)}
+                        className="flex items-center gap-2.5 px-2.5 py-2 rounded-[12px] hover:bg-[var(--smooth-card)] transition-colors text-left cursor-pointer"
+                      >
+                        <SmoothAppIcon id={app.id} className="w-6 h-6 shrink-0" />
+                        <span className="text-[12px] font-medium smooth-text truncate flex-1">{app.name}</span>
+                        <span className="text-[10.5px] smooth-faint shrink-0 tabular-nums">{entry.time}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -191,7 +194,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
           >
             {initial}
           </span>
-          <span className="text-[12.5px] font-medium smooth-text">{config.userName} Nowak</span>
+          <span className="text-[12.5px] font-medium smooth-text">{config.userName || 'Presse-papiers'}</span>
         </button>
 
         <div className="flex items-center gap-1 smooth-dim">
@@ -206,7 +209,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
           <button
             type="button"
             aria-label="Verrouiller"
-            onClick={() => onNotify('Session verrouillée (simulation).')}
+            onClick={() => onNotify('Verrouillage de session : indisponible dans cette version.')}
             className="p-1.5 rounded-lg hover:bg-[var(--smooth-card)] hover:smooth-text transition-colors cursor-pointer"
           >
             <Lock className="w-4 h-4" />
@@ -214,7 +217,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
           <button
             type="button"
             aria-label="Alimentation"
-            onClick={() => onNotify('Options d’alimentation affichées.')}
+            onClick={() => onNotify('Options d’alimentation : indisponibles. Utilisez le menu Windows.')}
             className="p-1.5 rounded-lg hover:bg-[var(--smooth-card)] hover:smooth-text transition-colors cursor-pointer"
           >
             <Power className="w-4 h-4" />

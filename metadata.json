@@ -1,6 +1,0 @@
-{
-  "name": "WinStudio Spatial",
-  "description": "Studio interactif de personnalisation Windows avec barre des menus macOS, widgets spatiaux et profils de bureau.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

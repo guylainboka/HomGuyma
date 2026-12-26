@@ -24,11 +24,42 @@ function moduleDir(): string {
 export interface ServerOptions {
   port?: number;
   host?: string;
+  /**
+   * Platform features of the desktop launcher (start with Windows, open real
+   * applications). Injected by the Electron main process; absent in the web/dev
+   * version, which then reports them as unsupported.
+   */
+  launcher?: LauncherBridge;
 }
 
 export interface RunningServer {
   server: ReturnType<import('express').Express['listen']>;
   port: number;
+}
+
+export interface LauncherStatus {
+  supported: boolean;
+  mode: 'installed' | 'portable' | 'development';
+  /** true when HomGuyma's own "Run" entry exists for the current Windows user. */
+  openAtLogin: boolean | null;
+  /** true only if Windows will really launch the app (entry not disabled in Task Manager). */
+  executableWillLaunchAtLogin: boolean | null;
+  targetPath: string | null;
+}
+
+export interface LaunchResult {
+  ok: boolean;
+  id: string;
+  name: string;
+  error?: string;
+}
+
+export interface LauncherBridge {
+  status(): LauncherStatus;
+  setLaunchAtLogin(open: boolean): LauncherStatus;
+  launchApp(id: string): Promise<LaunchResult>;
+  /** Opens the default browser on a web search for the user's text. */
+  searchWeb(query: string): Promise<LaunchResult>;
 }
 
 async function startServer(options: ServerOptions = {}): Promise<RunningServer> {
@@ -38,10 +69,25 @@ async function startServer(options: ServerOptions = {}): Promise<RunningServer> 
   const PORT = Number.isFinite(parsedPort) ? parsedPort : 3000;
   const HOST = options.host || '0.0.0.0';
   const isProd = process.env.NODE_ENV === 'production';
+  const launcher = options.launcher;
 
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10mb' }));
+
+  if (HOST === '127.0.0.1') {
+    // Desktop mode only serves the embedded window. A request that arrives under
+    // another host name comes from a rebinding domain, not from HomGuyma, and
+    // must not reach the local API (it can start applications).
+    app.use('/api', (req, res, next) => {
+      const hostname = String(req.hostname || '').toLowerCase();
+      if (hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1') {
+        next();
+        return;
+      }
+      res.status(403).json({ error: 'Requête locale refusée.' });
+    });
+  }
 
   // Real host telemetry for the desktop widgets (CPU, RAM, disk, network, user).
   startSystemTelemetry();
@@ -50,6 +96,71 @@ async function startServer(options: ServerOptions = {}): Promise<RunningServer> 
       res.json(await getSystemSnapshot());
     } catch {
       res.status(500).json({ error: 'Impossible de lire les informations système.' });
+    }
+  });
+
+  // ---- Launcher features (Electron main process) ----
+  app.get('/api/app/launcher', (_req, res) => {
+    try {
+      res.json(launcher ? launcher.status() : ({ supported: false, mode: 'development', openAtLogin: null, executableWillLaunchAtLogin: null, targetPath: null } as LauncherStatus));
+    } catch {
+      res.status(500).json({ error: 'Impossible de lire le démarrage automatique.' });
+    }
+  });
+
+  app.put('/api/app/launcher', (req, res) => {
+    if (!launcher) {
+      res.status(409).json({ error: 'Démarrage automatique disponible dans l’application Windows HomGuyma.' });
+      return;
+    }
+    const open = req.body?.openAtLogin;
+    if (typeof open !== 'boolean') {
+      res.status(400).json({ error: 'Valeur de démarrage automatique invalide.' });
+      return;
+    }
+    try {
+      // The bridge applies the change to Windows and remembers the choice itself.
+      res.json(launcher.setLaunchAtLogin(open));
+    } catch {
+      res.status(500).json({ error: 'Impossible de modifier le démarrage automatique.' });
+    }
+  });
+
+  app.post('/api/apps/launch', async (req, res) => {
+    const id = typeof req.body?.id === 'string' ? String(req.body.id) : '';
+    if (!launcher) {
+      res.status(409).json({ error: 'Ouverture des applications disponible dans l’application Windows HomGuyma.' });
+      return;
+    }
+    if (!/^[a-z]{1,24}$/.test(id)) {
+      res.status(400).json({ error: 'Application inconnue.' });
+      return;
+    }
+    try {
+      const result = await launcher.launchApp(id);
+      res.status(result.ok ? 200 : 502).json(result);
+    } catch {
+      res.status(500).json({ error: 'Impossible d’ouvrir l’application.' });
+    }
+  });
+
+  // Web search from the start menu: the text goes to the default browser only
+  // (URL-encoded as the query of a fixed search address), never to this server.
+  app.post('/api/apps/search', async (req, res) => {
+    const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+    if (!query || query.length > 200) {
+      res.status(400).json({ error: 'Recherche vide ou trop longue.' });
+      return;
+    }
+    if (!launcher) {
+      res.status(409).json({ error: 'Recherche web disponible dans l’application Windows HomGuyma.' });
+      return;
+    }
+    try {
+      const result = await launcher.searchWeb(query);
+      res.status(result.ok ? 200 : 502).json(result);
+    } catch {
+      res.status(500).json({ error: 'Impossible d’ouvrir la recherche web.' });
     }
   });
 
@@ -318,7 +429,7 @@ async function startServer(options: ServerOptions = {}): Promise<RunningServer> 
     server.once('error', reject);
   });
   const realPort = (server.address() as { port: number }).port;
-  console.log(`HomGuy server listening on http://${HOST}:${realPort} (SQLite: ${process.env.HOMGUY_DATA_DIR || 'data'}/homguy.db, mode: ${isProd ? 'production' : 'development'})`);
+  console.log(`HomGuyma server listening on http://${HOST}:${realPort} (SQLite: ${process.env.HOMGUY_DATA_DIR || 'data'}/homguy.db, mode: ${isProd ? 'production' : 'development'})`);
   return { server, port: realPort };
 }
 
@@ -338,7 +449,7 @@ function isDirectRun(): boolean {
 
 if (isDirectRun()) {
   startServer().catch((err) => {
-    console.error('Failed to start HomGuy server:', err);
+    console.error('Failed to start HomGuyma server:', err);
     process.exit(1);
   });
 }

@@ -1,15 +1,24 @@
-# HomGuyma — release Windows automatique (même principe que smooth.exe).
-# Pousser un tag v* (ex: v1.0.1) → GitHub Actions construit les deux .exe et les publie.
+# HomGuyma — build Windows automatique (GitHub Actions, windows-latest).
+#   - push sur main, pull request ou lancement manuel : types, build des deux .exe,
+#     test de fumée du vrai exécutable portable, puis artefacts téléchargeables ;
+#   - tag v* (ex. v1.2.0) : le même build, puis publication des .exe dans la release.
 name: release
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  release:
+  build:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -19,13 +28,64 @@ jobs:
 
       - run: npm ci
 
-      - name: Build renderer + main bundle + installer/portable
+      - name: Vérification des types (tsc)
+        run: npm run lint
+
+      - name: Build (renderer + processus principal + installateur et portable)
         run: npm run app:build
 
-      - name: Publish the exe files + README to the GitHub release
+      # Boot réel du .exe portable : fenêtre, API locale, persistance des accents,
+      # "fermer" = fenêtre masquée + application résidente, inscription/désinscription
+      # réelle du démarrage automatique (HKCU\...\Run), lancement d'une vraie application.
+      - name: Test de fumée — vrai démarrage du .exe portable
+        shell: pwsh
+        env:
+          HOMGUYMA_SMOKE_OUTPUT: ${{ github.workspace }}\smoke-report.json
+          HOMGUYMA_SMOKE_SCREENSHOTS: ${{ github.workspace }}\smoke-screenshots
+          HOMGUYMA_SMOKE_LAUNCH: "1"
+        run: |
+          $exe = Get-ChildItem -Path release -Filter "HomGuyma-*-portable.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Exécutable portable introuvable dans release/" }
+          Write-Host "Test de $([IO.Path]::GetFileName($exe.FullName))"
+          $process = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test" -PassThru -Wait
+          if (Test-Path smoke-report.json) { Get-Content smoke-report.json }
+          if ($process.ExitCode -ne 0) { throw "Échec du test de fumée (code $($process.ExitCode))" }
+
+      - name: Artefacts du build (.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && 'homguyma-release' || 'homguyma-build' }}
+          path: |
+            release/HomGuyma-Setup-*.exe
+            release/HomGuyma-*-portable.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Artefacts du test de fumée (rapport + captures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: |
+            smoke-report.json
+            smoke-screenshots/*.png
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: homguyma-release
+          path: release
+
+      - name: Publier les .exe dans la release GitHub
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           v="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \

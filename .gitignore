@@ -11,8 +11,6 @@ data/
 
 # Environment / secrets
 .env
-.env.*
-!.env.example
 
 # Logs
 *.log
@@ -20,3 +18,7 @@ data/
 # OS junk
 .DS_Store
 Thumbs.db
+
+# Crash dumps written next to the sources by a debug run
+core
+core.[0-9]*

@@ -65,8 +65,11 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
     ? `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
     : now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-  const baseTempC = typeof liveTempC === 'number' ? liveTempC : 17;
-  const tempVal = config.tempUnit === 'F' ? Math.round((baseTempC * 9) / 5 + 32) : baseTempC;
+  // No live value (and no copy saved by a previous session): nothing is invented.
+  const tempLabel =
+    typeof liveTempC === 'number'
+      ? `${config.tempUnit === 'F' ? Math.round((liveTempC * 9) / 5 + 32) : liveTempC}°`
+      : '–°';
 
   // ---- Real host telemetry (from /api/system, sampled every 2s) ----
   const cpuPercent = system?.cpu.usagePercent ?? null;
@@ -103,10 +106,10 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
   return (
     <div className="sticky top-3 z-40 w-full flex justify-center px-3 sm:px-6 pointer-events-none">
       <header
-        aria-label="Barre supérieure HomGuy"
+        aria-label="Barre supérieure HomGuyma"
         className="smooth-island pointer-events-auto h-[48px] w-full max-w-[1040px] rounded-full px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4"
       >
-        {/* Left: HomGuy Brand + Essential CPU / RAM / Disk Graphics */}
+        {/* Left: HomGuyma Brand + Essential CPU / RAM / Disk Graphics */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <button
             type="button"
@@ -117,11 +120,11 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
             className={`smooth-press relative inline-flex items-center gap-2 h-8 px-3 rounded-full whitespace-nowrap shrink-0 cursor-pointer ${
               homeOpen ? 'bg-[var(--smooth-card)]' : 'hover:bg-[var(--smooth-card)]'
             }`}
-            title="Ouvrir / masquer l'accueil HomGuy"
+            title="Ouvrir / masquer l'accueil HomGuyma"
           >
             <SmoothLogoMark className="w-[18px] h-[18px] shrink-0" />
             <span className="font-headline font-semibold text-[14px] tracking-tight smooth-text">
-              HomGuy
+              HomGuyma
             </span>
           </button>
 
@@ -247,7 +250,7 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
               title="Météo locale"
             >
               <CloudSun className="w-3.5 h-3.5 text-amber-400" />
-              <span className="tabular-nums">{tempVal}°</span>
+              <span className="tabular-nums">{tempLabel}</span>
             </button>
           )}
 
@@ -298,7 +301,7 @@ export const MacTopBar: React.FC<MacTopBarProps> = ({
               triggerRipple(e);
               onToggleSettings();
             }}
-            aria-label="Paramètres HomGuy"
+            aria-label="Paramètres HomGuyma"
             title="Paramètres"
             className={iconBtn(settingsOpen)}
           >

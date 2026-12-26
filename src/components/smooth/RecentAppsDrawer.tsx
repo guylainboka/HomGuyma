@@ -47,6 +47,12 @@ export const RecentAppsDrawer: React.FC<RecentAppsDrawerProps> = ({
             </button>
           </header>
 
+          {items.length === 0 ? (
+            <p className="px-2 py-3 text-[12px] smooth-dim leading-relaxed">
+              Aucune application lancée pour l’instant. Utilisez le dock ou le menu Démarrer :
+              les applications ouvertes apparaissent ici.
+            </p>
+          ) : (
           <ul className="flex flex-col gap-1">
             {items.map((entry) => {
               const app = SMOOTH_APPS.find((a) => a.id === entry.id);
@@ -85,6 +91,7 @@ export const RecentAppsDrawer: React.FC<RecentAppsDrawerProps> = ({
               );
             })}
           </ul>
+          )}
         </aside>
       )}
 

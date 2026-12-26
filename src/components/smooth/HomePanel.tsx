@@ -12,6 +12,7 @@ import {
   Cpu,
   FileText,
   HardDrive,
+  Inbox,
   KeyRound,
   Link2,
   MemoryStick,
@@ -28,7 +29,6 @@ import {
   Target,
   Timer,
   Trash2,
-  Tv,
   X,
 } from 'lucide-react';
 import {
@@ -91,7 +91,6 @@ interface HomePanelProps {
   onAddEvent: (dayOffset: number, time: string, title: string, dateKey?: string) => void;
   onDeleteEvent: (id: string) => void;
   onOpenSettings: () => void;
-  onOpenClipboard: () => void;
 }
 
 function toDateKey(date: Date): string {
@@ -140,7 +139,6 @@ export const HomePanel: React.FC<HomePanelProps> = ({
   onAddEvent,
   onDeleteEvent,
   onOpenSettings,
-  onOpenClipboard,
 }) => {
   const [selectedDayOffset, setSelectedDayOffset] = useState(0);
   const [quickInput, setQuickInput] = useState('');
@@ -212,21 +210,22 @@ export const HomePanel: React.FC<HomePanelProps> = ({
     setTodoInput('');
   };
 
+  // Idle label is a duration, like the preset buttons next to it; it must fit on one line.
   const timerLabel =
     timerSeconds === null
-      ? 'Minuteur : 1h 30...'
+      ? '1h30'
       : `${formatDuration(timerSeconds)}${timerRunning ? '' : ' · pause'}`;
 
   return (
     <section
-      aria-label="Panneau d'accueil HomGuy"
-      className="smooth-glass rounded-[28px] p-5 w-full sm:w-[392px] shrink-0 animate-smooth-drop flex flex-col gap-3"
+      aria-label="Panneau d'accueil HomGuyma"
+      className="smooth-glass smooth-scroll rounded-[28px] p-5 w-full sm:w-[392px] shrink-0 animate-smooth-drop flex flex-col gap-3 [&>*]:shrink-0 lg:max-h-[calc(100vh-10.25rem)] lg:overflow-y-auto"
     >
       {/* Header Greeting & Clock */}
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h1 className="font-headline font-semibold text-[19px] leading-tight smooth-text truncate">
-            {greeting}, {config.userName}
+            {config.userName ? `${greeting}, ${config.userName}` : greeting}
           </h1>
           <p className="text-[12.5px] smooth-dim mt-0.5">{formattedDay}</p>
         </div>
@@ -237,7 +236,7 @@ export const HomePanel: React.FC<HomePanelProps> = ({
           </span>
           <button
             type="button"
-            aria-label="Paramètres HomGuy"
+            aria-label="Paramètres HomGuyma"
             onClick={onOpenSettings}
             className="w-8 h-8 rounded-full flex items-center justify-center smooth-dim hover:smooth-text hover:bg-[var(--smooth-card)] transition-colors cursor-pointer"
           >
@@ -274,14 +273,13 @@ export const HomePanel: React.FC<HomePanelProps> = ({
                 </div>
                 <div className="text-[12px] smooth-dim truncate">{track.artist}</div>
               </div>
-              <button
-                type="button"
-                aria-label="Périphérique de sortie"
-                onClick={onOpenClipboard}
-                className="p-1 rounded-md smooth-dim hover:smooth-text transition-colors cursor-pointer"
+              {/* The player is a demonstration: HomGuyma does not read what Windows plays. */}
+              <span
+                className="shrink-0 px-1.5 py-0.5 rounded-full smooth-track text-[9.5px] font-semibold uppercase tracking-wide smooth-dim"
+                title="Lecteur de démonstration : HomGuyma ne lit pas le son de votre PC"
               >
-                <Tv className="w-3.5 h-3.5" />
-              </button>
+                Démo
+              </span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -350,6 +348,13 @@ export const HomePanel: React.FC<HomePanelProps> = ({
             type="button"
             onClick={timerSeconds === null ? () => onStartTimer(90) : onToggleTimerRun}
             className="flex items-center gap-1.5 text-[12px] smooth-dim hover:smooth-text min-w-0 flex-1 pl-1 cursor-pointer tabular-nums"
+            title={
+              timerSeconds === null
+                ? 'Démarrer un minuteur de 1 h 30'
+                : timerRunning
+                  ? 'Mettre le minuteur en pause'
+                  : 'Reprendre le minuteur'
+            }
           >
             <Timer className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{timerLabel}</span>
@@ -358,21 +363,21 @@ export const HomePanel: React.FC<HomePanelProps> = ({
           <button
             type="button"
             onClick={() => onStartTimer(5)}
-            className="px-2.5 py-1.5 rounded-[10px] smooth-track text-[11.5px] font-semibold smooth-text hover:opacity-85 transition-opacity whitespace-nowrap cursor-pointer"
+            className="px-2 py-1.5 rounded-[10px] smooth-track text-[11.5px] font-semibold smooth-text hover:opacity-85 transition-opacity whitespace-nowrap cursor-pointer"
           >
             5 min
           </button>
           <button
             type="button"
             onClick={() => onStartTimer(15)}
-            className="px-2.5 py-1.5 rounded-[10px] smooth-track text-[11.5px] font-semibold smooth-text hover:opacity-85 transition-opacity whitespace-nowrap cursor-pointer"
+            className="px-2 py-1.5 rounded-[10px] smooth-track text-[11.5px] font-semibold smooth-text hover:opacity-85 transition-opacity whitespace-nowrap cursor-pointer"
           >
             15 min
           </button>
           <button
             type="button"
             onClick={() => onStartTimer(25)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[11.5px] font-semibold whitespace-nowrap shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-[11.5px] font-semibold whitespace-nowrap shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
             style={{
               backgroundColor: 'var(--smooth-accent)',
               color: 'var(--smooth-on-accent)',
@@ -414,7 +419,18 @@ export const HomePanel: React.FC<HomePanelProps> = ({
       {/* Tab Body */}
       <div className="min-h-[168px] flex flex-col gap-1">
         {tab === 'stash' &&
-          stashPreview.map((item) => (
+          (stashPreview.length === 0 ? (
+            <div className="py-6 flex flex-col items-center gap-2 text-center" data-testid="stash-empty">
+              <span className="w-9 h-9 rounded-full smooth-track flex items-center justify-center smooth-faint">
+                <Inbox className="w-4 h-4" />
+              </span>
+              <span className="text-[12px] smooth-faint leading-snug max-w-[260px]">
+                Réserve vide : les textes, liens et codes que vous enregistrez depuis le presse-papiers
+                apparaîtront ici.
+              </span>
+            </div>
+          ) : (
+            stashPreview.map((item) => (
             <div
               key={item.id}
               className="group flex items-center justify-between gap-2.5 px-2 py-1.5 rounded-[12px] hover:bg-[var(--smooth-card)] transition-colors"
@@ -465,10 +481,14 @@ export const HomePanel: React.FC<HomePanelProps> = ({
                 </button>
               </div>
             </div>
+            ))
           ))}
 
         {tab === 'todo' && (
           <div className="flex flex-col gap-1.5">
+            {todos.length === 0 && (
+              <p className="text-[12px] smooth-faint px-1 py-1">Aucune tâche : écrivez la première ci-dessous.</p>
+            )}
             {todos.map((todo) => (
               <div
                 key={todo.id}
@@ -819,8 +839,11 @@ export const HomePanel: React.FC<HomePanelProps> = ({
                 <Monitor className="w-3.5 h-3.5" style={{ color: 'var(--smooth-accent)' }} />
                 <span>Session</span>
               </div>
-              <div className="text-[10.5px] smooth-dim tabular-nums truncate">
-                {system ? `${system.platformLabel} ${system.arch} · ${system.osRelease}` : '—'}
+              <div className="text-[10.5px] smooth-dim truncate">
+                {system ? `${system.platformLabel} ${system.arch}` : '—'}
+              </div>
+              <div className="text-[10.5px] smooth-faint tabular-nums truncate">
+                {system ? system.osRelease : '—'}
               </div>
               <div className="text-[10.5px] smooth-dim truncate">
                 {system ? `Allumé depuis ${formatUptime(system.uptimeSec)}` : '—'}

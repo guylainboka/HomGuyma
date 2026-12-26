@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  LauncherStatus,
   LocalDbInfo,
   NotificationPosition,
   SettingsPage,
@@ -52,6 +53,9 @@ interface SettingsModalProps {
   allWallpapers: WallpaperItem[];
   weatherLoading: boolean;
   dbInfo: LocalDbInfo | null;
+  /** "Start with Windows" state, reported by the local server (null while unknown). */
+  launcher: LauncherStatus | null;
+  onSetLauncher: (openAtLogin: boolean) => Promise<void>;
   onUpdate: (patch: Partial<SmoothConfig>) => void;
   onSelectWallpaper: (id: string) => void;
   onApplyThemePreset: (id: ThemePresetId) => void;
@@ -107,7 +111,8 @@ const SwitchRow: React.FC<{
   desc: string;
   checked: boolean;
   onChange: (next: boolean) => void;
-}> = ({ title, desc, checked, onChange }) => (
+  disabled?: boolean;
+}> = ({ title, desc, checked, onChange, disabled = false }) => (
   <div className="smooth-card rounded-[16px] px-4 py-3.5 flex items-center justify-between gap-4">
     <div className="min-w-0">
       <div className="text-[13.5px] font-semibold smooth-text">{title}</div>
@@ -118,10 +123,11 @@ const SwitchRow: React.FC<{
       role="switch"
       aria-checked={checked}
       aria-label={title}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors cursor-pointer ${
-        checked ? '' : 'smooth-track'
-      }`}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+      } ${checked ? '' : 'smooth-track'}`}
       style={checked ? { backgroundColor: 'var(--smooth-accent)' } : undefined}
     >
       <span
@@ -140,6 +146,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   allWallpapers,
   weatherLoading,
   dbInfo,
+  launcher,
+  onSetLauncher,
   onUpdate,
   onSelectWallpaper,
   onApplyThemePreset,
@@ -163,6 +171,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [wpCategory, setWpCategory] = useState<WallpaperCategory>('all');
   const wpFileRef = useRef<HTMLInputElement>(null);
   const backupFileRef = useRef<HTMLInputElement>(null);
+
+  // The switch shows what Windows will really do: an entry disabled from the Task
+  // Manager still exists in the registry but will not launch HomGuyma.
+  const launcherOn = launcher?.executableWillLaunchAtLogin ?? launcher?.openAtLogin ?? false;
+  let launcherDesc = 'Lecture du réglage Windows…';
+  if (launcher && !launcher.supported) {
+    launcherDesc = 'Disponible dans l’application Windows HomGuyma';
+  } else if (launcher?.openAtLogin && !launcher.executableWillLaunchAtLogin) {
+    launcherDesc = 'Entrée désactivée dans le Gestionnaire des tâches de Windows';
+  } else if (launcher) {
+    launcherDesc =
+      launcher.mode === 'portable'
+        ? 'HomGuyma s’ouvre à chaque session (la version portable doit rester à la même place)'
+        : 'HomGuyma s’ouvre à chaque ouverture de session Windows';
+  }
 
   useEffect(() => {
     if (open) {
@@ -195,14 +218,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Paramètres HomGuy"
+        aria-label="Paramètres HomGuyma"
         className="smooth-glass w-full max-w-[880px] h-[610px] max-h-[90vh] rounded-[28px] overflow-hidden flex flex-col sm:flex-row animate-smooth-modal"
       >
         {/* Left Navigation Sidebar */}
         <aside className="w-full sm:w-[220px] shrink-0 p-3.5 border-b sm:border-b-0 sm:border-r smooth-divider flex flex-col gap-1 overflow-x-auto sm:overflow-y-auto no-scrollbar">
           <div className="flex items-center gap-2.5 px-2.5 py-2.5 mb-1">
             <SmoothLogoMark className="w-5 h-5 shrink-0" />
-            <span className="font-headline font-semibold text-[16px] smooth-text">HomGuy</span>
+            <span className="font-headline font-semibold text-[16px] smooth-text">HomGuyma</span>
           </div>
 
           <div className="flex sm:flex-col gap-1">
@@ -250,6 +273,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="flex-1 overflow-y-auto no-scrollbar p-6 flex flex-col gap-3">
             {page === 'general' && (
               <>
+                <SwitchRow
+                  title="Démarrer avec Windows"
+                  desc={launcherDesc}
+                  checked={launcherOn}
+                  disabled={!launcher?.supported}
+                  onChange={(v) => void onSetLauncher(v)}
+                />
+
                 <div className="smooth-card rounded-[16px] px-4 py-3.5 flex items-center justify-between gap-4">
                   <div>
                     <div className="text-[13.5px] font-semibold smooth-text">Prénom affiché</div>
@@ -543,7 +574,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <span className="truncate">{preset.name}</span>
                             {active && <Check className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--smooth-accent)' }} />}
                           </div>
-                          <div className="text-[11.5px] smooth-dim truncate">{preset.desc}</div>
+                          <div className="text-[11.5px] smooth-dim leading-snug">{preset.desc}</div>
                           <div className="text-[10.5px] smooth-faint mt-0.5">
                             {preset.theme === 'dark' ? 'Sombre' : 'Clair'} · verre {Math.round(preset.glassStrength * 100)}%
                           </div>
@@ -982,8 +1013,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {page === 'home' && (
               <>
                 <SwitchRow
-                  title="Lecteur audio"
-                  desc="Pochette, lecture et barre de progression dorée"
+                  title="Lecteur audio (démo)"
+                  desc="Lecteur de démonstration : HomGuyma ne lit pas le son de votre PC"
                   checked={config.showMedia}
                   onChange={(v) => onUpdate({ showMedia: v })}
                 />
@@ -1005,8 +1036,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {page === 'search' && (
               <>
                 <SwitchRow
-                  title="Afficher les fichiers récents"
-                  desc="Lister notepad.exe et win.ini dans Démarrer"
+                  title="Afficher les applications récentes"
+                  desc="Lister vos dernières applications ouvertes dans Démarrer"
                   checked={config.showRecentFiles}
                   onChange={(v) => onUpdate({ showRecentFiles: v })}
                 />
@@ -1223,11 +1254,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
 
                   <p className="text-[12px] smooth-dim leading-relaxed">
-                    Toutes vos données sont stockées directement sur le disque dans une vraie base
-                    relationnelle SQLite (<code className="font-mono text-[11px]">data/homguy.db</code>),
-                    prête pour un fonctionnement local type logiciel Windows (.exe). Vous pouvez
-                    télécharger le fichier <code className="font-mono text-[11px]">.db</code> et
-                    l’ouvrir avec DB Browser for SQLite.
+                    Toutes vos données sont stockées sur ce PC dans une vraie base relationnelle
+                    SQLite (<code className="font-mono text-[11px]">homguy.db</code>), sans compte ni
+                    serveur HomGuyma. Vous pouvez télécharger le fichier{' '}
+                    <code className="font-mono text-[11px]">.db</code> et l’ouvrir avec DB Browser
+                    for SQLite.
                   </p>
                 </div>
 
@@ -1278,17 +1309,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center gap-3">
                   <SmoothLogoMark className="w-8 h-8" />
                   <div>
-                    <div className="font-headline font-semibold text-[18px] smooth-text">HomGuy</div>
+                    <div className="font-headline font-semibold text-[18px] smooth-text">HomGuyma</div>
                     <div className="text-[12.5px] smooth-dim">
-                      Bureau spatial Windows · Base locale SQLite 3
+                      Launcher Windows · Base locale SQLite 3
                     </div>
                   </div>
                 </div>
                 <p className="text-[13px] smooth-dim leading-relaxed">
-                  Un shell Windows 11 moderne pensé pour tourner localement comme un exécutable :
-                  barre flottante en verre dépoli, tiroir d’applications récentes, fonds d’écran HD
-                  retouchés avec flou gaussien, notifications personnalisables et vraie base de
-                  données SQLite 3 sur disque (<code className="font-mono text-[11.5px]">data/homguy.db</code>).
+                  HomGuyma s’installe une fois, s’ouvre avec votre session Windows et reste
+                  disponible depuis la zone de notification : barre d’îlots en verre dépoli,
+                  panneau d’accueil, dock qui lance vos vraies applications, météo en direct et
+                  base de données SQLite 3 locale (<code className="font-mono text-[11.5px]">homguy.db</code>).
+                  Gratuit, sans inscription.
                 </p>
                 <button
                   type="button"

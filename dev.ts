@@ -3,6 +3,6 @@
 import { startServer } from './server.ts';
 
 startServer().catch((err) => {
-  console.error('Failed to start HomGuy server:', err);
+  console.error('Failed to start HomGuyma server:', err);
   process.exit(1);
 });

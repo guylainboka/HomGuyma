@@ -1,6 +1,9 @@
 import {
+  LaunchResult,
+  LauncherStatus,
   LocalDbInfo,
   SmoothAgendaEvent,
+  SmoothAppId,
   SmoothConfig,
   SmoothNotification,
   SmoothTodo,
@@ -46,6 +49,48 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 export const localDb = {
   loadState(): Promise<SqliteStatePayload> {
     return requestJson<SqliteStatePayload>('/api/db/state');
+  },
+
+  /** "Start with Windows": reported as unsupported outside the Windows app. */
+  getLauncher(): Promise<LauncherStatus> {
+    return requestJson<LauncherStatus>('/api/app/launcher');
+  },
+
+  setLauncher(openAtLogin: boolean): Promise<LauncherStatus> {
+    return requestJson('/api/app/launcher', {
+      method: 'PUT',
+      body: JSON.stringify({ openAtLogin }),
+    });
+  },
+
+  /** Opens the real Windows application behind a dock icon. */
+  async launchApp(id: SmoothAppId): Promise<LaunchResult> {
+    const res = await fetch('/api/apps/launch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    // A failed launch answers 502 with { ok: false, error }: a result, not a network error.
+    const body = (await res.json().catch(() => null)) as Partial<LaunchResult> | null;
+    if (!body) throw new Error('Impossible d’ouvrir l’application.');
+    return { ok: Boolean(body.ok), id, name: body.name || id, error: body.error };
+  },
+
+  /** Opens the default browser on a web search (Windows application only). */
+  async searchWeb(query: string): Promise<LaunchResult> {
+    const res = await fetch('/api/apps/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+    const body = (await res.json().catch(() => null)) as Partial<LaunchResult> | null;
+    if (!body) throw new Error('Impossible de lancer la recherche web.');
+    return {
+      ok: Boolean(body.ok),
+      id: body.id || 'web-search',
+      name: body.name || 'Recherche web',
+      error: body.error,
+    };
   },
 
   getInfo(): Promise<LocalDbInfo> {

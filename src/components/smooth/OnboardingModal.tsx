@@ -48,7 +48,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     .slice(0, 6);
 
   const handleFinish = () => {
-    const cleanName = nameInput.trim() || 'Ada';
+    // The first name is optional: without it the home panel simply shows the greeting.
+    const cleanName = nameInput.trim();
     const cleanCity = cityInput.trim() || config.city || 'Paris';
     onUpdate({
       userName: cleanName,
@@ -66,7 +67,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/38 backdrop-blur-[8px]"
       role="dialog"
       aria-modal="true"
-      aria-label="Bienvenue sur HomGuy"
+      aria-label="Bienvenue sur HomGuyma"
     >
       <div className="smooth-glass w-full max-w-[540px] rounded-[30px] p-6 sm:p-7 animate-smooth-modal flex flex-col gap-5">
         {/* Header */}
@@ -74,7 +75,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <div className="flex items-center gap-2.5">
             <SmoothLogoMark className="w-6 h-6 shrink-0" />
             <span className="font-headline font-semibold text-[18px] smooth-text">
-              HomGuy
+              HomGuyma
             </span>
           </div>
           <div className="flex items-center gap-1.5" aria-label={`Étape ${step + 1} sur 3`}>
@@ -98,7 +99,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 Bienvenue dans votre bureau en verre
               </h2>
               <p className="text-[13.5px] smooth-dim mt-1.5 leading-relaxed">
-                Personnalisez HomGuy en quelques secondes. Tout est sauvegardé localement et modifiable à tout moment.
+                Personnalisez HomGuyma en quelques secondes. Tout est sauvegardé localement et modifiable à tout moment.
               </p>
             </div>
 
@@ -328,7 +329,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               }}
             >
               <Check className="w-4 h-4" />
-              <span>Lancer HomGuy</span>
+              <span>Lancer HomGuyma</span>
             </button>
           )}
         </div>

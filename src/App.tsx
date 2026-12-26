@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   HomeTab,
   IncomingNotification,
+  LauncherStatus,
   LeftPanelMode,
   LocalDbInfo,
   SettingsPage,
@@ -53,23 +54,18 @@ import { localDb } from './utils/localDb';
 
 const LEGACY_STORAGE_KEY = 'homguy_shell_state_v1';
 
-const INITIAL_RECENT_APPS: RecentAppEntry[] = [
-  { id: 'explorer', time: 'à l’instant', active: true },
-  { id: 'edge', time: '2 min', active: true },
-  { id: 'terminal', time: '5 min' },
-  { id: 'notepad', time: '14 min' },
-  { id: 'paint', time: '28 min' },
-];
-
 export default function App() {
   const [config, setConfig] = useState<SmoothConfig>(DEFAULT_SMOOTH_CONFIG);
   const [clips, setClips] = useState<StashClipItem[]>(INITIAL_CLIPS);
   const [todos, setTodos] = useState<SmoothTodo[]>(INITIAL_TODOS);
   const [events, setEvents] = useState<SmoothAgendaEvent[]>(INITIAL_EVENTS);
   const [notifications, setNotifications] = useState<SmoothNotification[]>(INITIAL_NOTIFICATIONS);
-  const [recentApps, setRecentApps] = useState<RecentAppEntry[]>(INITIAL_RECENT_APPS);
+  // Recent applications are real: empty until the user launches something from the dock.
+  const [recentApps, setRecentApps] = useState<RecentAppEntry[]>([]);
   const [customWallpapers, setCustomWallpapers] = useState<WallpaperItem[]>([]);
   const [dbInfo, setDbInfo] = useState<LocalDbInfo | null>(null);
+  // "Start with Windows": state of the launcher, reported by the local server.
+  const [launcher, setLauncher] = useState<LauncherStatus | null>(null);
   const [dbLoaded, setDbLoaded] = useState(false);
   const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -219,7 +215,7 @@ export default function App() {
         setTodos(state.todos);
         setEvents(state.events);
         setNotifications(state.notifications);
-        setRecentApps(state.recentApps.length > 0 ? state.recentApps : INITIAL_RECENT_APPS);
+        setRecentApps(state.recentApps || []);
         setCustomWallpapers(state.customWallpapers || []);
         setDbInfo(state.dbInfo);
         setLeftMode(nextConfig.theme === 'dark' ? 'quick' : 'weather');
@@ -368,25 +364,78 @@ export default function App() {
   const handleLaunchApp = useCallback(
     (id: SmoothAppId) => {
       setStartOpen(false);
-      // Push launched app to top of recent apps list
-      setRecentApps((prev) => {
-        const rest = prev.filter((item) => item.id !== id).map((item) => ({
-          ...item,
-          time: item.time === 'à l’instant' ? '1 min' : item.time,
-        }));
-        const next = [{ id, time: 'à l’instant', active: true }, ...rest].slice(0, 6);
-        localDb
-          .saveRecentApps(next)
-          .then((res) => setDbInfo(res.dbInfo))
-          .catch(() => {});
-        return next;
-      });
       if (id === 'settings') {
         setSettingsOpen(true);
         return;
       }
-      const app = SMOOTH_APPS.find((a) => a.id === id);
-      notify(`Ouverture de ${app?.name || id}`);
+      // The local server asks the desktop app to open the real Windows application.
+      localDb
+        .launchApp(id)
+        .then((result) => {
+          // Only an application that really opened enters the recents list.
+          if (result.ok) {
+            setRecentApps((prev) => {
+              const rest = prev.filter((item) => item.id !== id).map((item) => ({
+                ...item,
+                time: item.time === 'à l’instant' ? '1 min' : item.time,
+              }));
+              const next = [{ id, time: 'à l’instant', active: true }, ...rest].slice(0, 6);
+              localDb
+                .saveRecentApps(next)
+                .then((res) => setDbInfo(res.dbInfo))
+                .catch(() => {});
+              return next;
+            });
+          }
+          notify(result.ok ? `${result.name} ouvert.` : result.error || `Impossible d’ouvrir ${result.name}.`);
+        })
+        .catch(() => notify('Impossible d’ouvrir l’application.'));
+    },
+    [notify]
+  );
+
+  // "Rechercher sur le web" of the start menu: the desktop app opens the default browser.
+  const handleSearchWeb = useCallback(
+    (query: string) => {
+      const clean = query.trim();
+      if (!clean) return;
+      setStartOpen(false);
+      localDb
+        .searchWeb(clean)
+        .then((result) => {
+          notify(
+            result.ok
+              ? 'Recherche web ouverte dans votre navigateur.'
+              : result.error || 'Recherche web indisponible.'
+          );
+        })
+        .catch(() => notify('Recherche web indisponible.'));
+    },
+    [notify]
+  );
+
+  // The "start with Windows" state also changes from the tray menu or the Task
+  // Manager: read it at startup and whenever the window gets the focus back.
+  useEffect(() => {
+    const refresh = () => {
+      localDb
+        .getLauncher()
+        .then(setLauncher)
+        .catch(() => setLauncher(null));
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
+
+  const handleSetLauncher = useCallback(
+    async (openAtLogin: boolean) => {
+      try {
+        setLauncher(await localDb.setLauncher(openAtLogin));
+        notify(openAtLogin ? 'HomGuyma démarrera avec Windows.' : 'HomGuyma ne démarrera plus avec Windows.');
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Impossible de modifier le démarrage automatique.');
+      }
     },
     [notify]
   );
@@ -588,7 +637,7 @@ export default function App() {
         setTodos(restored.todos);
         setEvents(restored.events);
         setNotifications(restored.notifications);
-        setRecentApps(restored.recentApps.length > 0 ? restored.recentApps : INITIAL_RECENT_APPS);
+        setRecentApps(restored.recentApps || []);
         setCustomWallpapers(restored.customWallpapers || []);
         setDbInfo(restored.dbInfo);
         notify('Base SQLite restaurée !');
@@ -656,10 +705,13 @@ export default function App() {
 
   return (
     <div
-      className="relative min-h-screen w-full flex flex-col overflow-x-hidden transition-[filter] duration-200"
+      // The brightness filter makes every `position: fixed` child anchor to this
+      // element instead of the window: it must therefore stay exactly one window
+      // high and let <main> scroll, or the bottom "Démarrer" bar sinks below the fold.
+      className="relative h-screen w-full flex flex-col overflow-hidden transition-[filter] duration-200"
       style={{ filter: `brightness(${brightnessFilter})` }}
     >
-      {/* Dynamic HomGuy Wallpapers with Gaussian Blur & Pro Color Grading */}
+      {/* Dynamic HomGuyma Wallpapers with Gaussian Blur & Pro Color Grading */}
       <div className="fixed inset-0 -z-20 overflow-hidden bg-[#eceaf8] dark:bg-[#100e1c]">
         <div
           className="absolute inset-0 transition-[filter,transform] duration-300 ease-out transform-gpu"
@@ -731,7 +783,7 @@ export default function App() {
         />
       )}
 
-      {/* Clean, rounded floating frosted glass top bar (HomGuy) */}
+      {/* Clean, rounded floating frosted glass top bar (HomGuyma) */}
       <MacTopBar
         config={config}
         now={now}
@@ -770,8 +822,8 @@ export default function App() {
         }}
       />
 
-      {/* Spacious Desktop Stage */}
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-14 pt-8 pb-24 flex flex-col items-center">
+      {/* Spacious Desktop Stage (scrolls on its own when content is taller than the window) */}
+      <main className="flex-1 min-h-0 w-full px-4 sm:px-6 lg:px-14 pt-8 pb-21 flex flex-col items-center overflow-y-auto smooth-scroll">
         <div className="w-full max-w-[1160px] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8">
           {/* Home Panel */}
           {homeOpen && (
@@ -902,7 +954,6 @@ export default function App() {
                   .catch(() => {});
               }}
               onOpenSettings={() => openSettingsPage('look')}
-              onOpenClipboard={() => setClipboardOpen(true)}
             />
           )}
 
@@ -958,7 +1009,9 @@ export default function App() {
         >
           <StartPanel
             config={config}
+            recentApps={recentApps}
             onLaunchApp={handleLaunchApp}
+            onSearchWeb={handleSearchWeb}
             onOpenSettings={() => {
               setStartOpen(false);
               setSettingsOpen(true);
@@ -1016,6 +1069,8 @@ export default function App() {
         allWallpapers={allWallpapers}
         weatherLoading={weatherLoading}
         dbInfo={dbInfo}
+        launcher={launcher}
+        onSetLauncher={handleSetLauncher}
         onUpdate={updateConfig}
         onSelectWallpaper={handleSelectWallpaper}
         onApplyThemePreset={handleApplyThemePreset}
@@ -1048,7 +1103,7 @@ export default function App() {
           setLeftMode('weather');
           setHomeOpen(true);
           setLeftOpen(true);
-          notify('Paramètres HomGuy réinitialisés.');
+          notify('Paramètres HomGuyma réinitialisés.');
         }}
         onClose={() => setSettingsOpen(false)}
       />
@@ -1063,7 +1118,7 @@ export default function App() {
         onLocateWeather={handleLocateWeather}
         onComplete={() => {
           setOnboardingOpen(false);
-          notify('Bienvenue sur HomGuy !');
+          notify('Bienvenue sur HomGuyma !');
         }}
       />
 

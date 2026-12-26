@@ -192,3 +192,26 @@ export interface LocalDbInfo {
   };
 }
 
+
+/** How the desktop app was launched: installer, portable exe, or plain `npm run dev`. */
+export type LauncherMode = 'installed' | 'portable' | 'development';
+
+/** State of the "start with Windows" feature, reported by the local server. */
+export interface LauncherStatus {
+  /** false outside the Windows application (web version, development). */
+  supported: boolean;
+  mode: LauncherMode;
+  /** true when HomGuyma's own "Run" entry exists for the current Windows user. */
+  openAtLogin: boolean | null;
+  /** true only if Windows will really launch the app (not disabled in Task Manager). */
+  executableWillLaunchAtLogin: boolean | null;
+  targetPath: string | null;
+}
+
+/** Result of opening a real application of the dock. */
+export interface LaunchResult {
+  ok: boolean;
+  id: string;
+  name: string;
+  error?: string;
+}

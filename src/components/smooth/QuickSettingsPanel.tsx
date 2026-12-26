@@ -56,7 +56,7 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
   onNotify,
 }) => {
   const wideTileClass = (active: boolean) =>
-    `flex items-center justify-between gap-2 px-3 py-2.5 rounded-[17px] text-left transition-all duration-150 cursor-pointer ${
+    `flex items-center justify-between gap-1.5 px-2.5 py-2.5 rounded-[17px] text-left transition-all duration-150 cursor-pointer ${
       active
         ? 'bg-[var(--smooth-accent-soft)] border border-[var(--smooth-accent)]/25'
         : 'smooth-card hover:bg-[var(--smooth-card-hover)]'
@@ -79,18 +79,19 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
   return (
     <section
       aria-label="Réglages rapides"
-      className="smooth-glass rounded-[28px] p-4 w-full sm:w-[304px] shrink-0 animate-smooth-drop flex flex-col gap-3"
+      className="smooth-glass rounded-[28px] p-4 w-full sm:w-[328px] shrink-0 animate-smooth-drop flex flex-col gap-3"
     >
       {/* 2x2 Wide Tiles */}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => onUpdate({ wifiOn: !config.wifiOn })}
+          title="État visuel : HomGuyma ne coupe pas le vrai réseau Wi-Fi"
           className={wideTileClass(config.wifiOn)}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                 config.wifiOn
                   ? 'bg-[var(--smooth-accent)] text-[var(--smooth-on-accent)]'
                   : 'smooth-track smooth-text'
@@ -111,11 +112,12 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
         <button
           type="button"
           onClick={() => onUpdate({ bluetoothOn: !config.bluetoothOn })}
+          title="État visuel : HomGuyma ne coupe pas le vrai Bluetooth"
           className={wideTileClass(config.bluetoothOn)}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                 config.bluetoothOn
                   ? 'bg-[var(--smooth-accent)] text-[var(--smooth-on-accent)]'
                   : 'smooth-track smooth-text'
@@ -126,7 +128,7 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
             <div className="min-w-0">
               <div className="text-[12.5px] font-semibold smooth-text leading-tight truncate">Bluetooth</div>
               <div className="text-[10.5px] smooth-dim truncate">
-                {config.bluetoothOn ? 'Casque' : 'Désactivé'}
+                {config.bluetoothOn ? 'Activé' : 'Désactivé'}
               </div>
             </div>
           </div>
@@ -136,11 +138,12 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
         <button
           type="button"
           onClick={() => onUpdate({ soundOn: !config.soundOn })}
+          title="Réglage visuel : HomGuyma ne change pas le volume de Windows"
           className={wideTileClass(config.soundOn)}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                 config.soundOn
                   ? 'bg-[var(--smooth-accent)] text-[var(--smooth-on-accent)]'
                   : 'smooth-track smooth-text'
@@ -151,16 +154,16 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
             <div className="min-w-0">
               <div className="text-[12.5px] font-semibold smooth-text leading-tight truncate">Son</div>
               <div className="text-[10.5px] smooth-dim truncate">
-                {config.soundOn ? 'Casque USB' : 'Muet'}
+                {config.soundOn ? 'Activé' : 'Muet'}
               </div>
             </div>
           </div>
           <ChevronRight className="w-3.5 h-3.5 smooth-faint shrink-0" />
         </button>
 
-        <button type="button" onClick={cyclePower} className={wideTileClass(false)}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-full smooth-track smooth-text flex items-center justify-center shrink-0">
+        <button type="button" onClick={cyclePower} className={wideTileClass(false)} title="Mode d’énergie : réglage visuel de HomGuyma">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-full smooth-track smooth-text flex items-center justify-center shrink-0">
               <Gauge className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -246,7 +249,8 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
 
         <button
           type="button"
-          onClick={() => onNotify('Capture prête dans le presse-papiers.')}
+          onClick={() => onNotify('Capture d’écran : indisponible dans cette version.')}
+          title="Capture d’écran : indisponible dans cette version"
           className={smallTileClass(false)}
         >
           <Camera className="w-4 h-4" />
@@ -255,7 +259,8 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
 
         <button
           type="button"
-          onClick={() => onNotify('Pipette : couleur #2f7cf6 copiée.')}
+          onClick={() => onNotify('Pipette : indisponible dans cette version.')}
+          title="Pipette : indisponible dans cette version"
           className={smallTileClass(false)}
         >
           <Pipette className="w-4 h-4" />
@@ -274,6 +279,7 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
         <button
           type="button"
           onClick={() => onUpdate({ castOn: !config.castOn })}
+          title="Réglage visuel"
           className={smallTileClass(config.castOn)}
         >
           <Cast className="w-4 h-4" />
@@ -283,6 +289,7 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
         <button
           type="button"
           onClick={() => onUpdate({ accessibilityOn: !config.accessibilityOn })}
+          title="Réglage visuel"
           className={smallTileClass(config.accessibilityOn)}
         >
           <Accessibility className="w-4 h-4" />
@@ -352,7 +359,8 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
           <button
             type="button"
             aria-label="Verrouiller"
-            onClick={() => onNotify('Session verrouillée (simulation).')}
+            onClick={() => onNotify('Verrouillage de session : indisponible dans cette version.')}
+            title="Verrouillage de session : indisponible dans cette version"
             className="p-1.5 rounded-lg hover:bg-[var(--smooth-card)] hover:smooth-text transition-colors cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
@@ -368,7 +376,8 @@ export const QuickSettingsPanel: React.FC<QuickSettingsPanelProps> = ({
           <button
             type="button"
             aria-label="Arrêter"
-            onClick={() => onNotify('Menu d’alimentation prêt.')}
+            onClick={() => onNotify('Options d’alimentation : indisponibles. Utilisez le menu Windows.')}
+            title="Options d’alimentation : indisponibles dans cette version"
             className="p-1.5 rounded-lg hover:bg-[var(--smooth-card)] hover:smooth-text transition-colors cursor-pointer"
           >
             <Power className="w-3.5 h-3.5" />
