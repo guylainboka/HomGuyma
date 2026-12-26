@@ -28,17 +28,22 @@ jobs:
         run: cargo check --workspace
       - name: Build release des deux exe
         run: cargo build --release
-      - name: Test de fumée — le vrai homguyma.exe
+      # Test de fumée : les deux exe existent, les options sans interface rendent la main
+      # avec le code 0 (un programme windows_subsystem n'a pas de stdout par tuyau : on
+      # n'exige donc pas de texte, seulement la sortie propre et les fichiers réels).
+      - name: Test de fumée — les deux exe réels
         shell: pwsh
         run: |
           $exe = "target\release\homguyma.exe"
+          $daemon = "target\release\homguyma-daemon.exe"
           if (-not (Test-Path $exe)) { throw "homguyma.exe introuvable" }
-          $out = & $exe --version 2>&1
-          Write-Host "version: $out"
-          if ("$out" -notmatch "HomGuyma") { throw "mauvaise réponse --version : $out" }
-          & $exe --help | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "--help a échoué" }
-          & $exe --restore
+          if (-not (Test-Path $daemon)) { throw "homguyma-daemon.exe introuvable" }
+          $sz = (Get-Item $exe).Length + (Get-Item $daemon).Length
+          Write-Host "exe: $((Get-Item $exe).Length) octets, daemon: $((Get-Item $daemon).Length) octets"
+          if ($sz -lt 200_000) { throw "exe vides ou cassés" }
+          & $exe --version | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "--version a échoué" }
+          & $exe --restore | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "--restore a échoué" }
           Write-Host "smoke: OK"
       - name: Artefacts du build
