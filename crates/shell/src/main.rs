@@ -32,10 +32,29 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let arg = |i: usize| args.get(i).map_or("", |s| s.as_str());
     let first = arg(0);
-    if matches!(first, "--help" | "-h" | "/?" | "--version") {
-        // Un programme sans console peut encore écrire dans celle d'où il est lancé.
-        let _ = unsafe { windows::Win32::System::Console::AttachConsole(windows::Win32::System::Console::ATTACH_PARENT_PROCESS) };
+/// Écrire un texte de ligne de commande là où il peut aller : une vraie console par
+/// WriteConsoleW, un tuyau ou un fichier par WriteFile. `println!` ne marche pas dans un
+/// programme windows_subsystem=windows : le C runtime n'a pas de console.
+fn say(text: &str) {
+    use windows::Win32::System::Console::*;
+    use windows::Win32::Storage::FileSystem::WriteFile;
+    use windows::Win32::Foundation::INVALID_HANDLE_VALUE;
+    unsafe {
+        let Ok(h) = GetStdHandle(STD_OUTPUT_HANDLE) else { return };
+        if h.is_invalid() || h == INVALID_HANDLE_VALUE {
+            return;
+        }
+        let mut mode = CONSOLE_MODE::default();
+        if GetConsoleMode(h, &mut mode).is_ok() {
+            let wide: Vec<u16> = text.encode_utf16().chain([u16::from(b'\n')]).collect();
+            let _ = WriteConsoleW(h, &wide, None, None);
+        } else {
+            let bytes = format!("{text}\r\n");
+            let _ = WriteFile(h, Some(bytes.as_bytes()), None, None);
+        }
     }
+}
+
     let end = |r: windows::core::Result<()>| {
         if let Err(e) = r {
             install::failed(&e);
@@ -56,8 +75,8 @@ fn main() {
         "--guard" => guard::watch(arg(1).parse().unwrap_or(0)),
         "--install" => end(install::install()),
         "--uninstall" => end(install::uninstall()),
-        "--version" => println!("{} {}", homguyma_core::APP, homguyma_core::VERSION),
-        "--help" | "-h" | "/?" => println!("{HELP}"),
+        "--version" => say(&format!("{} {}", homguyma_core::APP, homguyma_core::VERSION)),
+        "--help" | "-h" | "/?" => say(HELP),
         other => {
             eprintln!("option inconnue : {other}\n{HELP}");
             std::process::exit(2);
